@@ -32,6 +32,7 @@ The app never chooses courses for the student. It shows the facts (what each gro
 - Prerequisites are not in the data, so the planner ignores them.
 - Groups with no listed courses can be done in any semester and use that semester's credit capacity.
 - Group nesting is inferred from the study guide (top-level minimums add up to 240 / 210).
+- Offerings are known only from the cohorts in the data, so a course with no later offering may still be offered. The app must say "no offering in the published data" and never "not offered again".
 
 ## Planner scope (step 3)
 1. Load a curriculum (courses + groups); parse periods.
