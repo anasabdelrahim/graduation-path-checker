@@ -1,5 +1,12 @@
+import pytest
+
 from gpc.curriculum import load_curriculum
-from gpc.status import GroupStatus, group_status
+from gpc.status import (
+    GroupStatus,
+    effective_needed,
+    group_status,
+    remaining_credits,
+)
 
 RADIO = "TXD25S1-1003"
 EMBEDDED = "TXD25S1-1004"
@@ -42,7 +49,9 @@ def test_parent_is_capped_at_its_max():
 
     statuses, _ = group_status(courses, groups, set(done))
 
-    assert statuses[ADVANCED] == GroupStatus(counted=55, needed=0, over_max=True)
+    assert statuses[ADVANCED] == GroupStatus(
+        counted=55, needed=0, over_max=True, not_counted=5
+    )
 
 
 def test_parent_gets_the_capped_credits_of_a_child():
@@ -52,7 +61,9 @@ def test_parent_gets_the_capped_credits_of_a_child():
 
     statuses, _ = group_status(courses, groups, set(done))
 
-    assert statuses["TXD25S1-1008"] == GroupStatus(counted=20, needed=0, over_max=True)
+    assert statuses["TXD25S1-1008"] == GroupStatus(
+        counted=20, needed=0, over_max=True, not_counted=6
+    )
     assert statuses["TXD25S1-1007"] == GroupStatus(counted=20, needed=0, over_max=False)
 
 
@@ -72,7 +83,9 @@ def test_nursing_group_over_max():
 
     statuses, _ = group_status(courses, groups, set(done))
 
-    assert statuses["SXO24S1-1004"] == GroupStatus(counted=20, needed=0, over_max=True)
+    assert statuses["SXO24S1-1004"] == GroupStatus(
+        counted=20, needed=0, over_max=True, not_counted=5
+    )
 
 
 def test_nothing_done_gives_a_status_for_every_group():
@@ -93,3 +106,34 @@ def test_unknown_codes_are_returned_and_not_counted():
 
     assert unknown == ["AA00AA00", "ZZ99ZZ99"]
     assert statuses["TXD25S1-1001"].counted == 5
+
+
+def test_free_credits_count_in_the_group_and_its_parent():
+    courses, groups = load_curriculum("TXD25S1")
+
+    statuses, _ = group_status(courses, groups, set(), {"TXD25S1-1016": 10})
+
+    assert statuses["TXD25S1-1016"].counted == 10
+    assert statuses[ADVANCED] == GroupStatus(counted=10, needed=45, over_max=False)
+
+
+@pytest.mark.parametrize("curriculum_id, total", [("TXD25S1", 240), ("SXO25S1", 210)])
+def test_remaining_credits_with_nothing_done(curriculum_id, total):
+    courses, groups = load_curriculum(curriculum_id)
+    statuses, _ = group_status(courses, groups, set())
+
+    assert remaining_credits(groups, statuses) == total
+
+
+def test_effective_needed_includes_a_short_child():
+    courses, groups = load_curriculum("TXD25S1")
+    done = (
+        codes_in(courses, RADIO)
+        + codes_in(courses, EMBEDDED)
+        + codes_in(courses, "TXD25S1-1006")  # Elective studies
+    )
+
+    statuses, _ = group_status(courses, groups, set(done))
+
+    assert statuses[ADVANCED].needed == 0
+    assert effective_needed(ADVANCED, groups, statuses) == 5
