@@ -1,36 +1,36 @@
-code;name;credits;periods
-SX00DZ87;Learning and study skills;5;1/2024 2/2024
-SX00DZ81;Anatomy, physiology and pathophysiology;5;1/2024 2/2024
-SX00DZ82;Medication 1;5;1/2024 2/2024
-SX00DZ83;Medication 2;5;1/2024 2/2024
-SX00DZ84;Basic Clinical Nursing Practice 1;5;1/2024 2/2024
-SX00DZ85;Basic Clinical Nursing Practice 2;5;1/2024 2/2024
-SX00DZ86;Nursing care for an inpatient;5;3/2025 4/2025
-SX00DZ88;Nursing care of surgical and perioperative patients;5;3/2025 4/2025
-SX00DZ89;Nursing care for emergency and monitoring patients;5;1/2025 2/2025
-SX00DZ90;Child and adolescent care;5;1/2025 2/2025
-SX00DZ92;Sexual and Reproductive Health and English;5;1/2026 2/2026
-SX00DZ91;Health promotion;5;3/2026 4/2026
-SX00DZ93;Mental health and substance abuse treatment work;5;3/2025 4/2025
-SX00DZ94;Gerontological nursing;5;1/2025 2/2025
-SX00DZ95;Nursing care for someone who needs special support;5;3/2027 4/2027
-SX00DZ96;Clinical microbiology, laboratory tests and Swedish;5;3/2026 4/2026
-SX00DZ97;Clinical microbiology, laboratory tests and Finnish as a second language;5;3/2026 4/2026
-SX00DZ98;Tutkimus- ja kehitystyön menetelmät;5;3/2026 4/2026
-XX00DZ39;Monialainen innovaatioprojekti;10;3/2026 4/2026
-XX00EL75;Opinnäytetyön suunnittelu;5;1/2026 2/2026
-XX00EL76;Opinnäytetyön toteutus;5;1/2026 2/2026
-XX00EL77;Opinnäytetyön raportointi ja kypsyysnäyte;5;1/2026 2/2026
-SX00EA03;Yrittäjyys ja johtaminen sosiaali- ja terveysalalla;5;1/2026 2/2026
-SX00EA08;Kliinisen hoitotyön harjoittelu 1;8;3/2025 4/2025
-SX00EA09;Kliinisen hoitotyön harjoittelu 2;8;3/2025 4/2025
-SX00EA10;Kliinisen hoitotyön harjoittelu 3;8;1/2025 2/2025
-SX00EA11;Kliinisen hoitotyön harjoittelu 4;8;1/2025 2/2025
-SX00EA79;Kliinisen hoitotyön harjoittelu 5;8;3/2026 4/2026
-SX00EA06;Kliinisen hoitotyön harjoittelu 6;10;3/2027 4/2027
-SX00EA07;Acute nursing;15;1/2027 2/2027
-SX00EA12;Clinical nursing;15;1/2027 2/2027
-SX00EA13;Pediatric acute care;15;1/2027 2/2027
-SX00EA14;Mental health, crisis and substance abuse treatment work;15;1/2027 2/2027
-SX00EA15;Career Path for Nurse Expertise;15;1/2027 2/2027
-SX00EA16;Clinical Nursing Practice 7 - Nurse Expertise;15;1/2027 2/2027
+code;name;credits;periods;group
+SX00DZ87;Learning and study skills;5;1/2024 2/2024;SXO24S1-1001
+SX00DZ81;Anatomy, physiology and pathophysiology;5;1/2024 2/2024;SXO24S1-1001
+SX00DZ82;Medication 1;5;1/2024 2/2024;SXO24S1-1001
+SX00DZ83;Medication 2;5;1/2024 2/2024;SXO24S1-1001
+SX00DZ84;Basic Clinical Nursing Practice 1;5;1/2024 2/2024;SXO24S1-1001
+SX00DZ85;Basic Clinical Nursing Practice 2;5;1/2024 2/2024;SXO24S1-1001
+SX00DZ86;Nursing care for an inpatient;5;3/2025 4/2025;SXO24S1-1002
+SX00DZ88;Nursing care of surgical and perioperative patients;5;3/2025 4/2025;SXO24S1-1002
+SX00DZ89;Nursing care for emergency and monitoring patients;5;1/2025 2/2025;SXO24S1-1002
+SX00DZ90;Child and adolescent care;5;1/2025 2/2025;SXO24S1-1003
+SX00DZ92;Sexual and Reproductive Health and English;5;1/2026 2/2026;SXO24S1-1003
+SX00DZ91;Health promotion;5;3/2026 4/2026;SXO24S1-1003
+SX00DZ93;Mental health and substance abuse treatment work;5;3/2025 4/2025;SXO24S1-1004
+SX00DZ94;Gerontological nursing;5;1/2025 2/2025;SXO24S1-1004
+SX00DZ95;Nursing care for someone who needs special support;5;3/2027 4/2027;SXO24S1-1004
+SX00DZ96;Clinical microbiology, laboratory tests and Swedish;5;3/2026 4/2026;SXO24S1-1004
+SX00DZ97;Clinical microbiology, laboratory tests and Finnish as a second language;5;3/2026 4/2026;SXO24S1-1004
+SX00DZ98;Tutkimus- ja kehitystyön menetelmät;5;3/2026 4/2026;SXO24S1-1005
+XX00DZ39;Monialainen innovaatioprojekti;10;3/2026 4/2026;SXO24S1-1005
+XX00EL75;Opinnäytetyön suunnittelu;5;1/2026 2/2026;SXO24S1-1005
+XX00EL76;Opinnäytetyön toteutus;5;1/2026 2/2026;SXO24S1-1005
+XX00EL77;Opinnäytetyön raportointi ja kypsyysnäyte;5;1/2026 2/2026;SXO24S1-1005
+SX00EA03;Yrittäjyys ja johtaminen sosiaali- ja terveysalalla;5;1/2026 2/2026;SXO24S1-1005
+SX00EA08;Kliinisen hoitotyön harjoittelu 1;8;3/2025 4/2025;SXO24S1-1006
+SX00EA09;Kliinisen hoitotyön harjoittelu 2;8;3/2025 4/2025;SXO24S1-1006
+SX00EA10;Kliinisen hoitotyön harjoittelu 3;8;1/2025 2/2025;SXO24S1-1006
+SX00EA11;Kliinisen hoitotyön harjoittelu 4;8;1/2025 2/2025;SXO24S1-1006
+SX00EA79;Kliinisen hoitotyön harjoittelu 5;8;3/2026 4/2026;SXO24S1-1006
+SX00EA06;Kliinisen hoitotyön harjoittelu 6;10;3/2027 4/2027;SXO24S1-1006
+SX00EA07;Acute nursing;15;1/2027 2/2027;SXO24S1-1008
+SX00EA12;Clinical nursing;15;1/2027 2/2027;SXO24S1-1008
+SX00EA13;Pediatric acute care;15;1/2027 2/2027;SXO24S1-1008
+SX00EA14;Mental health, crisis and substance abuse treatment work;15;1/2027 2/2027;SXO24S1-1008
+SX00EA15;Career Path for Nurse Expertise;15;1/2027 2/2027;SXO24S1-1008
+SX00EA16;Clinical Nursing Practice 7 - Nurse Expertise;15;1/2027 2/2027;SXO24S1-1008

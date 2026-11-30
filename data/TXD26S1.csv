@@ -1,51 +1,51 @@
-code;name;credits;periods
-TX00FL72;Orientation to Engineering Studies;5;1/2026
-TX00FL68;Engineering Mathematics 1;5;1/2026 2/2026
-TX00FL69;Engineering Physics 1;5;1/2026
-TX00FL23;C Programming;5;1/2026
-TX00FL24;Electrical Engineering 1;5;2/2026
-TX00FL75;Electronics 1;5;2/2026
-TX00FL70;Engineering Mathematics 2;5;3/2027 4/2027
-TX00FL71;Engineering Physics 2;5;3/2027 4/2027
-TX00FL73;Electrical Engineering 2;5;3/2027
-TX00FL76;Introduction to Automation Technology;5;3/2027
-TX00FL77;Electronics 2;5;4/2027
-TX00FL74;Electronics Project;5;4/2027
-TX00FL78;Advanced Engineering Mathematics 1;5;1/2027
-TX00FL80;Digital Technology;5;1/2027
-TX00FL81;Measurement Technologies;5;1/2027
-TX00FL82;User Interfaces and Industrial Communication Systems;5;2/2027
-TX00FL83;Analog Electronics;5;2/2027
-TX00FL84;Cyber Physical Systems;5;2/2027
-TX00FL79;Advanced Engineering Mathematics 2;5;4/2028
-TX00FL94;Academic English and Reporting Skills;5;2/2028
-TX00FL96;Sustainable Development and Ethical Thinking;5;4/2029
-TX00FL86;Radio Technology;5;3/2028
-TX00FL88;Electromagnetic Compatibility;5;1/2028
-TX00FL90;Mathematics for Radio Engineering;5;1/2028
-TX00FL91;Microwave Engineering;5;1/2028
-TX00FL92;Wireless Systems;5;4/2028
-TX00FL85;Microcontrollers and Programming;5;3/2028
-TX00FL89;Embedded Programming;5;1/2029
-TX00FL93;Sensor Technologies;5;1/2029
-TX00FL98;Test Engineering;5;1/2029
-TX00FL87;Analog Systems Design;5;4/2028
-TX00FL95;Analog IC Design;5;2/2028
-TX00FL97;MEMS Technology;5;3/2029
-TX00FM01;Advanced Electronics Project;5;4/2029
-TX00FL99;IoT Project;5;4/2029
-TX00FM00;Startup Entrepreneurship;5;2/2028
-XX00FV31;Metropolia Minno 1;2;3/2028
-XX00FV32;Metropolia Minno 2;3;3/2028
-XX00FV33;Metropolia Minno 3;5;3/2029
-TX00EN52;Finnish 1;5;1/2026 2/2026
-TX00EN53;Finnish 2;5;3/2027 4/2027
-TX00EN54;Finnish 3;5;1/2027 2/2027
-TX00EN55;Finnish 4;5;3/2028 4/2028
-TX00FX08;Engineering Swedish;3;3/2029
-TX00GE78;Finnish as a Second Language: Finnish at Work;3;3/2029 4/2029
-TX00BQ40;Work Placement 1;15;2/2029
-TX00BQ41;Work Placement 2;15;3/2030
-XX00EL75;Planning of the Thesis Work;5;4/2030
-XX00EL76;Implementation of the Thesis Work;5;4/2030
-XX00EL77;Reporting of the Thesis and Maturity Test;5;4/2030
+code;name;credits;periods;group
+TX00FL72;Orientation to Engineering Studies;5;1/2026;TXD25S1-1001
+TX00FL68;Engineering Mathematics 1;5;1/2026 2/2026;TXD25S1-1001
+TX00FL69;Engineering Physics 1;5;1/2026;TXD25S1-1001
+TX00FL23;C Programming;5;1/2026;TXD25S1-1001
+TX00FL24;Electrical Engineering 1;5;2/2026;TXD25S1-1001
+TX00FL75;Electronics 1;5;2/2026;TXD25S1-1001
+TX00FL70;Engineering Mathematics 2;5;3/2027 4/2027;TXD25S1-1001
+TX00FL71;Engineering Physics 2;5;3/2027 4/2027;TXD25S1-1001
+TX00FL73;Electrical Engineering 2;5;3/2027;TXD25S1-1001
+TX00FL76;Introduction to Automation Technology;5;3/2027;TXD25S1-1001
+TX00FL77;Electronics 2;5;4/2027;TXD25S1-1001
+TX00FL74;Electronics Project;5;4/2027;TXD25S1-1001
+TX00FL78;Advanced Engineering Mathematics 1;5;1/2027;TXD25S1-1002
+TX00FL80;Digital Technology;5;1/2027;TXD25S1-1002
+TX00FL81;Measurement Technologies;5;1/2027;TXD25S1-1002
+TX00FL82;User Interfaces and Industrial Communication Systems;5;2/2027;TXD25S1-1002
+TX00FL83;Analog Electronics;5;2/2027;TXD25S1-1002
+TX00FL84;Cyber Physical Systems;5;2/2027;TXD25S1-1002
+TX00FL79;Advanced Engineering Mathematics 2;5;4/2028;TXD25S1-1002
+TX00FL94;Academic English and Reporting Skills;5;2/2028;TXD25S1-1002
+TX00FL96;Sustainable Development and Ethical Thinking;5;4/2029;TXD25S1-1002
+TX00FL86;Radio Technology;5;3/2028;TXD25S1-1003
+TX00FL88;Electromagnetic Compatibility;5;1/2028;TXD25S1-1003
+TX00FL90;Mathematics for Radio Engineering;5;1/2028;TXD25S1-1003
+TX00FL91;Microwave Engineering;5;1/2028;TXD25S1-1003
+TX00FL92;Wireless Systems;5;4/2028;TXD25S1-1003
+TX00FL85;Microcontrollers and Programming;5;3/2028;TXD25S1-1004
+TX00FL89;Embedded Programming;5;1/2029;TXD25S1-1004
+TX00FL93;Sensor Technologies;5;1/2029;TXD25S1-1004
+TX00FL98;Test Engineering;5;1/2029;TXD25S1-1004
+TX00FL87;Analog Systems Design;5;4/2028;TXD25S1-1005
+TX00FL95;Analog IC Design;5;2/2028;TXD25S1-1005
+TX00FL97;MEMS Technology;5;3/2029;TXD25S1-1005
+TX00FM01;Advanced Electronics Project;5;4/2029;TXD25S1-1006
+TX00FL99;IoT Project;5;4/2029;TXD25S1-1006
+TX00FM00;Startup Entrepreneurship;5;2/2028;TXD25S1-1006
+XX00FV31;Metropolia Minno 1;2;3/2028;TXD25S1-1013
+XX00FV32;Metropolia Minno 2;3;3/2028;TXD25S1-1013
+XX00FV33;Metropolia Minno 3;5;3/2029;TXD25S1-1013
+TX00EN52;Finnish 1;5;1/2026 2/2026;TXD25S1-1008
+TX00EN53;Finnish 2;5;3/2027 4/2027;TXD25S1-1008
+TX00EN54;Finnish 3;5;1/2027 2/2027;TXD25S1-1008
+TX00EN55;Finnish 4;5;3/2028 4/2028;TXD25S1-1008
+TX00FX08;Engineering Swedish;3;3/2029;TXD25S1-1008
+TX00GE78;Finnish as a Second Language: Finnish at Work;3;3/2029 4/2029;TXD25S1-1008
+TX00BQ40;Work Placement 1;15;2/2029;TXD25S1-1010
+TX00BQ41;Work Placement 2;15;3/2030;TXD25S1-1010
+XX00EL75;Planning of the Thesis Work;5;4/2030;TXD25S1-1012
+XX00EL76;Implementation of the Thesis Work;5;4/2030;TXD25S1-1012
+XX00EL77;Reporting of the Thesis and Maturity Test;5;4/2030;TXD25S1-1012

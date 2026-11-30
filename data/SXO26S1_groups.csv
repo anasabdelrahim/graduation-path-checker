@@ -1,0 +1,11 @@
+group_id;parent;name;min_credits;max_credits
+SXO25S1-1001;;Studies supporting nursing work;15;15
+SXO25S1-1002;;Decision-making skills;30;30
+SXO25S1-1003;;Guidance and health promotion expertise;25;25
+SXO25S1-1004;;Development and management skills;35;35
+SXO25S1-1005;;Clinical nursing internships;60;60
+SXO25S1-1006;;Working-life profiling studies;5;5
+SXO25S1-1007;;Free-choice studies;10;10
+SXO25S1-1008;;Nursing expertise;15;15
+SXO25S1-1009;SXO25S1-1008;Career path for nurse expertise;0;10
+SXO25S1-1011;;Nursing expertise training;15;15

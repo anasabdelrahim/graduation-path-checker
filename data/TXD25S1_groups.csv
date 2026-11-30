@@ -1,0 +1,16 @@
+group_id;parent;name;min_credits;max_credits
+TXD25S1-1001;;Basic studies;60;60
+TXD25S1-1002;;Vocational studies;45;45
+TXD25S1-1017;;Advanced studies;55;55
+TXD25S1-1003;TXD25S1-1017;Radio technology and wireless systems;10;25
+TXD25S1-1004;TXD25S1-1017;Embedded systems and measurement technology;5;20
+TXD25S1-1005;TXD25S1-1017;Microelectronics design;5;15
+TXD25S1-1006;TXD25S1-1017;Elective studies;0;15
+TXD25S1-1016;TXD25S1-1017;Free-choice studies;0;10
+TXD25S1-1013;;Metropolia innovation studies (Minno);10;10
+TXD25S1-1014;;Working-life profiling studies;5;5
+TXD25S1-1007;;Language studies and elective module;20;20
+TXD25S1-1008;TXD25S1-1007;Language studies;3;20
+TXD25S1-1015;TXD25S1-1007;Elective module;0;17
+TXD25S1-1010;;Work placement;30;30
+TXD25S1-1012;;Thesis;15;15

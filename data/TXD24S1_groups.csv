@@ -1,0 +1,12 @@
+group_id;parent;name;min_credits;max_credits
+TXD24S1-1001;;Basic studies;60;60
+TXD24S1-1002;;Vocational studies;45;45
+TXD24S1-1013;;Radio technology and wireless systems;25;25
+TXD24S1-1014;;Embedded systems and measurement technology;20;20
+TXD24S1-1012;;Microelectronics design;15;15
+TXD24S1-1003;;Elective studies;0;
+TXD24S1-1004;;Language studies and elective studies;20;20
+TXD24S1-1005;TXD24S1-1004;Language studies;0;
+TXD24S1-1008;;Innovation project;10;10
+TXD24S1-1009;;Work placement;30;30
+TXD24S1-1010;;Thesis;15;15

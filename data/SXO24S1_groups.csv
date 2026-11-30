@@ -1,0 +1,10 @@
+group_id;parent;name;min_credits;max_credits
+SXO24S1-1001;;Clinical expertise;30;30
+SXO24S1-1002;;Decision-making skills;15;15
+SXO24S1-1003;;Supervision skills;15;15
+SXO24S1-1004;;Interaction skills;20;20
+SXO24S1-1005;;Development and management skills;35;35
+SXO24S1-1006;;Clinical nursing internships;50;50
+SXO24S1-1007;;Free-choice studies;15;15
+SXO24S1-1008;;Nursing expertise;30;30
+SXO24S1-1009;SXO24S1-1008;Career path for nurse expertise;0;15
