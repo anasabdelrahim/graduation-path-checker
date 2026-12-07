@@ -10,6 +10,7 @@ each page sends what the next page needs in hidden form fields.
 """
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from functools import wraps
 from pathlib import Path
@@ -284,9 +285,6 @@ def plan_page():
         "moved because semesters were full": ", ".join(moved),
         "credit limit": f"{limit} cr per semester",
     }
-    summary, summary_mode = summarize(facts, lang,
-                                      keep_names=[name for name, _ in bottlenecks])
-
     # Fixed questions, answered by plain code from the numbers above.
     answer_facts = {
         "graduation": period_text(plan.graduation) if plan.graduation else "",
@@ -303,8 +301,15 @@ def plan_page():
         "prereq_notes": [(name, req) for name, req, _ in prereq_notes],
         "unscheduled": [courses[u.code].name for u in plan.unscheduled],
     }
-    answers, answers_mode = translate(build_answers(answer_facts), lang,
-                                      keep_names=course_names(answer_facts))
+
+    # Both AI calls are slow, so start them together and then wait for both.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        summary_job = pool.submit(summarize, facts, lang,
+                                  keep_names=[name for name, _ in bottlenecks])
+        answers_job = pool.submit(translate, build_answers(answer_facts), lang,
+                                  keep_names=course_names(answer_facts))
+    summary, summary_mode = summary_job.result()
+    answers, answers_mode = answers_job.result()
 
     timeline = []
     for s in plan.semesters:

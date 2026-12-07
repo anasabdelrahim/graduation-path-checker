@@ -116,6 +116,7 @@ def test_prompt_lists_the_names_and_asks_for_the_digit_1(monkeypatch):
 
     class FakeClient:
         def __init__(self, **kwargs):
+            sent.update(kwargs)
             self.messages = self
 
         def create(self, **kwargs):
@@ -130,6 +131,7 @@ def test_prompt_lists_the_names_and_asks_for_the_digit_1(monkeypatch):
 
     assert "never translate them: Radio Technology." in prompt
     assert "never write the number 1 as a word" in prompt
+    assert (sent["timeout"], sent["max_retries"]) == (30.0, 0)
 
 
 def test_finnish_questions_are_fixed_text():

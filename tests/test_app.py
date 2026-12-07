@@ -1,3 +1,5 @@
+import runpy
+import threading
 from datetime import date
 
 import pytest
@@ -233,3 +235,32 @@ def test_plan_gives_the_course_names_to_the_summary(client, monkeypatch):
     client.post("/plan", data=dict(SETTINGS, chosen=["TX00FL93"]))
 
     assert seen["names"] == ["Sensor Technologies"]
+
+
+def test_gunicorn_waits_long_enough_for_the_ai_calls():
+    assert runpy.run_path(gpc_app.BASE / "gunicorn.conf.py")["timeout"] == 90
+
+
+def test_summary_and_translation_run_at_the_same_time(client, monkeypatch):
+    # Each fake waits for the other one: run one after the other, this would time out.
+    meet = threading.Barrier(2, timeout=2)
+
+    def fake_summary(facts, language="en", keep_names=()):
+        meet.wait()
+        return "text", "offline (template)"
+
+    def fake_translate(answers, language="en", keep_names=()):
+        meet.wait()
+        return answers, "English"
+
+    monkeypatch.setattr(gpc_app, "summarize", fake_summary)
+    monkeypatch.setattr(gpc_app, "translate", fake_translate)
+    response = client.post("/plan", data=dict(SETTINGS, chosen=["TX00FL93"], lang="fi"))
+
+    assert response.status_code == 200
+
+
+def test_build_my_plan_button_says_it_is_working(client):
+    page = client.post("/choose", data=SETTINGS).get_data(as_text=True)
+
+    assert "Building your plan…" in page

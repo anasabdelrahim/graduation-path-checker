@@ -169,7 +169,7 @@ def _ask_claude(texts, language, keep_names=()):
         "Do not add, remove or change any fact, number, date or advice. Return the answers "
         "in the same order.\n\n" + json.dumps(texts, ensure_ascii=False)
     )
-    client = anthropic.Anthropic(timeout=20.0, max_retries=1)
+    client = anthropic.Anthropic(timeout=30.0, max_retries=0)
     response = client.messages.create(
         model=os.environ.get("ANTHROPIC_MODEL") or "claude-haiku-5-5",
         max_tokens=3000,

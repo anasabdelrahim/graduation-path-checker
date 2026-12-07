@@ -62,5 +62,13 @@
   };
   inputs.forEach(i => i.addEventListener('input', update));
   update();
+  // The plan page can take a while (AI calls): say so and block a second press.
+  const buildButtons = document.querySelectorAll('form[action="/plan"] button[type=submit]');
+  const busy = on => buildButtons.forEach(b => {
+    b.disabled = on;
+    b.textContent = on ? 'Building your plan…' : 'Build my plan';
+  });
+  document.querySelector('form[action="/plan"]').addEventListener('submit', () => busy(true));
+  window.addEventListener('pageshow', () => busy(false));  // after the Back button
 </script>
 {% endblock %}

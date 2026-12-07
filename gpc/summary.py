@@ -57,7 +57,7 @@ def _ask_claude(facts, language):
         "add numbers, dates or advice that are not in the facts. Keep course names as given.\n\n"
         + lines
     )
-    client = anthropic.Anthropic(timeout=20.0, max_retries=1)
+    client = anthropic.Anthropic(timeout=30.0, max_retries=0)
     response = client.messages.create(
         model=os.environ.get("ANTHROPIC_MODEL") or "claude-haiku-5-5",
         max_tokens=2000,  # the model may think first, which also uses these

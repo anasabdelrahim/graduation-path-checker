@@ -78,7 +78,7 @@
     {% endfor %}
   </div>
   {% if lang != "en" and answers_mode == "English" %}<div class="hint" style="color:var(--warn)">Translation is not available right now, so the answers are in English.</div>{% endif %}
-  <div class="src">Every answer is written by plain code from the numbers on this page{% if answers_mode == "AI translation" %}, then translated by AI (Claude); a translation is only shown if it keeps exactly the same numbers{% endif %}. You make the choices.</div>
+  <div class="src">Every answer is written by plain code from the numbers on this page{% if answers_mode == "AI translation" %}, then translated by AI (Claude); a translation is only shown if it keeps exactly the same numbers and course names{% endif %}. You make the choices.</div>
 </section>
 {% if timeline %}
 <section class="card" style="margin-top:20px" aria-labelledby="road">

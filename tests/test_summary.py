@@ -44,6 +44,7 @@ def test_reply_with_only_thinking_gives_empty_text(monkeypatch):
 
     class FakeClient:
         def __init__(self, **kwargs):
+            sent.update(kwargs)
             self.messages = self
 
         def create(self, **kwargs):
@@ -54,6 +55,7 @@ def test_reply_with_only_thinking_gives_empty_text(monkeypatch):
 
     assert _ask_claude(FACTS, "Finnish") == ""
     assert sent["max_tokens"] == 2000  # room for thinking and for the text
+    assert (sent["timeout"], sent["max_retries"]) == (30.0, 0)
 
 
 def test_summary_that_translates_a_course_name_is_not_used():
