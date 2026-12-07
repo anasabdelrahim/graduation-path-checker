@@ -264,3 +264,12 @@ def test_build_my_plan_button_says_it_is_working(client):
     page = client.post("/choose", data=SETTINGS).get_data(as_text=True)
 
     assert "Building your plan…" in page
+
+
+def test_health_needs_no_password(client, monkeypatch):
+    monkeypatch.setenv("APP_PASSWORD", "secret")
+
+    response = client.get("/health")
+
+    assert response.status_code == 200 and response.get_data(as_text=True) == "ok"
+    assert client.get("/").status_code == 401  # the real pages stay protected

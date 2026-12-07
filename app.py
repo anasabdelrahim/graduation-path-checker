@@ -114,6 +114,16 @@ def period_text(period):
 
 # --- pages ---
 
+@app.get("/health")
+def health():
+    """A tiny page for an uptime monitor to call every few minutes.
+
+    Render's free plan sleeps after 15 minutes without visitors; a monitor that
+    calls this page keeps it awake. No password, no data, no AI: it costs nothing.
+    """
+    return "ok"
+
+
 @app.get("/")
 @password_required
 def start_page():
