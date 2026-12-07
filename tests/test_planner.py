@@ -89,3 +89,16 @@ def test_nothing_planned():
 def test_limit_must_be_positive():
     with pytest.raises(ValueError):
         plan(set(), free_credits_total=5, limit=0)
+
+
+def test_course_with_one_chance_left_is_placed_first():
+    # Spring 2027, limit 5: Electronics 2 (TX00FL77) has only one offering
+    # left (4/2027). Radio Technology (TX00FL86) starts earlier (3/2027) but
+    # has another chance in 3/2028. The scarce course gets the room.
+    result = plan({"TX00FL77", "TX00FL86"}, limit=5)
+
+    assert result.semesters == [
+        Semester("spring 2027", ("TX00FL77",), 0, 5),
+        Semester("spring 2028", ("TX00FL86",), 0, 5),
+    ]
+    assert result.unscheduled == []

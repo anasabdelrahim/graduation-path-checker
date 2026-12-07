@@ -43,6 +43,12 @@ def check_choices(courses, groups, done_codes, chosen_codes, free_credits=None):
     return problems
 
 
+def accepted_free_credits(courses, groups, free_credits):
+    """Return only the free credits that may be counted (see _check_free_credits)."""
+    accepted, _ = _check_free_credits(courses, groups, free_credits or {})
+    return accepted
+
+
 def _check_free_credits(courses, groups, free_credits):
     """Return (the free credits that may be counted, Problems for the rest)."""
     groups_with_courses = {course.group for course in courses.values()}

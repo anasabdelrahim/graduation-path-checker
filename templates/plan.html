@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="steps"><span>1 Your courses</span><span>2 Check matches</span><span>3 Choose</span><span class="now">4 Plan</span></div>
+<h2>Your plan</h2>
+
+<div class="box">
+  {% if graduation %}
+  Earliest graduation with these choices: <span class="big">{{ graduation }}</span>
+  <div class="src">source: study guide timing ({{ data_date }}) + your choices + your limit of {{ limit }} cr per semester, planning from {{ start }}</div>
+  {% else %}
+  Nothing could be planned yet.
+  {% endif %}
+  {% if floor_end %}
+  <p>You planned <strong>{{ planned_credits }} cr</strong>. At your limit of {{ limit }} cr per semester that needs at least
+  <strong>{{ floor_semesters }} semesters</strong>, so even if every course were offered every period you could not finish before
+  <strong>{{ floor_end }}</strong>. The rest of the difference comes from <em>when</em> courses are offered.</p>
+  {% endif %}
+  {% if missing > 0 %}
+  <p class="bad">Your choices still leave <strong>{{ missing }} cr</strong> missing for the degree, so you cannot graduate with this plan yet. Go back and choose more.</p>
+  {% endif %}
+  {% if target %}
+    {% if reachable %}
+    <p class="ok"><strong>Your target {{ target }} is reachable.</strong></p>
+    {% elif reachable is not none %}
+    <p class="bad"><strong>Your target {{ target }} is not reachable with this plan.</strong></p>
+    {% endif %}
+  {% endif %}
+</div>
+
+{% if reasons %}
+<h3>Why the plan ends after your target</h3>
+<table>
+  <tr><th>Course</th><th>Reason</th></tr>
+  {% for code, reason in reasons %}
+  <tr><td>{% if code in courses %}{{ courses[code].name }} <span class="src">{{ code }}</span>{% else %}{{ code }}{% endif %}</td><td>{{ reason }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+{% if problems %}
+<h3>Notes on your choices</h3>
+<ul>{% for p in problems %}<li>{{ p.message }}</li>{% endfor %}</ul>
+{% endif %}
+
+<h3>Semester by semester</h3>
+<table>
+  <tr><th>Semester</th><th>Courses</th><th>cr</th></tr>
+  {% for s in plan.semesters %}
+  <tr>
+    <td>{{ s.label }}</td>
+    <td>
+      {% for code in s.courses %}{{ courses[code].name }} <span class="src">{{ code }}, {{ courses[code].credits }} cr</span><br>{% endfor %}
+      {% if s.free_credits %}Free-choice credits: {{ s.free_credits }} cr <span class="src">no fixed timing</span>{% endif %}
+    </td>
+    <td>{{ s.total_credits }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="3">No courses chosen.</td></tr>
+  {% endfor %}
+</table>
+
+{% if unscheduled %}
+<h3>Courses that could not be planned</h3>
+<ul>{% for code, text in unscheduled %}<li>{{ courses[code].name }} ({{ code }}): {{ text }}. Ask your tutor.</li>{% endfor %}</ul>
+{% endif %}
+
+<h3>What this plan assumes</h3>
+<ul class="hint">
+  <li>Course timing is taken from the cohorts in the study guide ({{ data_date }}). A course with no later offering may still be offered to a later cohort.</li>
+  <li>Prerequisites are not checked.</li>
+  <li>The credit limit of {{ limit }} cr per semester is your own input.</li>
+  <li>Free-choice credits have no fixed timing and fill the earliest room in your plan.</li>
+  <li>This is a planning aid. Confirm your study plan with your tutor.</li>
+</ul>
+<p><a href="/">Start again</a></p>
+{% endblock %}

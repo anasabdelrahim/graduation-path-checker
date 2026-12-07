@@ -67,16 +67,22 @@ def build_plan(courses, calendar, planned_codes, free_credits_total, start,
     end_periods = []  # where each placed thing ends
     unscheduled = []
 
-    # Order the courses by their next offering, then by code.
+    # Scarce courses first: fewest offerings left from start, then the
+    # earliest next offering, then the code. A course with only one offering
+    # left must get its place before a course that has other chances.
     queue = []
     for code in set(planned_codes):
         first = next_offering(calendar[code], start)
         if first is None:
             unscheduled.append(Unscheduled(code, NO_OFFERING))
         else:
-            queue.append((first[0].sort_key(), code))
+            chances = sum(
+                1 for offering in calendar[code]
+                if offering[0].sort_key() >= start.sort_key()
+            )
+            queue.append((chances, first[0].sort_key(), code))
 
-    for _, code in sorted(queue):
+    for _, _, code in sorted(queue):
         credits = courses[code].credits
         for offering in calendar[code]:
             if offering[0].sort_key() < start.sort_key():

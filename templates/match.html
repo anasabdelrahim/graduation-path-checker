@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="steps"><span>1 Your courses</span><span class="now">2 Check matches</span><span>3 Choose</span><span>4 Plan</span></div>
+<h2>Check the matches</h2>
+<div class="box">
+  Matched by: <strong>{{ mode }}</strong>.
+  {% if mode.startswith("AI") %}The model saw only course names, never grades, dates or credits.{% else %}No AI was used: names were compared letter by letter, so names in another language may not match.{% endif %}
+  Uncertain lines are not counted until you confirm them.
+</div>
+<form method="post" action="/choose">
+  {% include "_hidden.html" %}
+  <table>
+    <tr><th>You pasted</th><th>Status</th><th>Course in {{ curriculum_id }}</th></tr>
+    {% for m in matches %}
+    <tr>
+      <td>{{ m.line }}</td>
+      <td>
+        {% if m.status == "matched" %}<span class="tag ok">matched</span>
+        {% elif m.status == "uncertain" %}<span class="tag warn">please confirm</span>
+        {% else %}<span class="tag bad">no match</span>{% endif %}
+      </td>
+      <td>
+        <select name="done">
+          <option value="">– not counted –</option>
+          {% for c in courses %}
+          <option value="{{ c.code }}" {% if c.code == m.code and m.status == "matched" %}selected{% endif %}>
+            {{ c.name }} ({{ c.code }}, {{ c.credits }} cr){% if c.code == m.code and m.status == "uncertain" %} ← suggested{% endif %}
+          </option>
+          {% endfor %}
+        </select>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="3">Nothing pasted. You can still continue: the plan will start from zero.</td></tr>
+    {% endfor %}
+  </table>
+  <p class="hint">For "please confirm" lines, pick the suggested course yourself if it is right.</p>
+  <button type="submit">Confirm and continue</button>
+</form>
+{% endblock %}

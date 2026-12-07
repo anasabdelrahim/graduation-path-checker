@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="steps"><span class="now">1 Your courses</span><span>2 Check matches</span><span>3 Choose</span><span>4 Plan</span></div>
+<h2>Your courses</h2>
+<form method="post" action="/match">
+  <label for="curriculum">Curriculum (your cohort)</label>
+  <select id="curriculum" name="curriculum" required>
+    {% for cid, programme in curricula %}
+    <option value="{{ cid }}">{{ programme }} – {{ cid }}</option>
+    {% endfor %}
+  </select>
+
+  <label for="pasted">Courses you have completed
+    <span class="hint">– one per line, in any format or language (copy from your transcript). Paste only course names or codes, not your name or student number.</span></label>
+  <textarea id="pasted" name="pasted" placeholder="TX00FL72 Johdatus insinööriopintoihin 5 op 4&#10;Engineering Mathematics 1, 5 cr, grade 3&#10;Anturiteknologia"></textarea>
+
+  <label for="start">Plan from period <span class="hint">– the first period you can still take courses in</span></label>
+  <select id="start" name="start">
+    {% for value, text in periods %}
+    <option value="{{ value }}" {% if value == first %}selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+
+  <label for="limit">Max credits per semester <span class="hint">– your own limit (a full-time semester is about 30 cr)</span></label>
+  <input id="limit" name="limit" type="number" min="1" max="60" value="30" required>
+
+  <label for="target">Target graduation period <span class="hint">– optional</span></label>
+  <select id="target" name="target">
+    <option value="">no target</option>
+    {% for value, text in periods %}
+    <option value="{{ value }}">{{ text }}</option>
+    {% endfor %}
+  </select>
+
+  <div><button type="submit">Match my courses</button></div>
+</form>
+{% endblock %}

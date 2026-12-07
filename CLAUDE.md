@@ -43,6 +43,6 @@ The app never chooses courses for the student. It shows the facts (what each gro
 6. Earliest graduation period; bottleneck courses (long gaps between offerings); is the target feasible, and if not, why.
 
 ## Stack and layout
-- Python 3.14, Flask, pytest, rapidfuzz (offline fallback). LLM: free tier (Gemini or Groq), key from an environment variable in `.env` (never committed).
-- Package `gpc/` for logic, `tests/` for pytest, `app.py` for Flask (step 5).
+- Python 3.14, Flask, pytest, rapidfuzz (offline fallback). LLM: Claude API (Haiku by default, model name from ANTHROPIC_MODEL), key ANTHROPIC_API_KEY in `.env` (never committed). Without a key or network the app uses the offline fallback and says so on the page.
+- Package `gpc/` for logic, `tests/` for pytest, `app.py` + `templates/` for Flask. `gpc/advice.py` holds the explanations shown next to the plan.
 - Run tests: `python -m pytest -q`

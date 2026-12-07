@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="steps"><span>1 Your courses</span><span>2 Check matches</span><span class="now">3 Choose</span><span>4 Plan</span></div>
+<h2>Choose your remaining courses</h2>
+<div class="box">
+  Still needed for the degree: <span class="big">{{ remaining }} cr</span>
+  <div class="src">source: {{ curriculum_id }} group rules (study guide) + the {{ done|length }} courses you confirmed</div>
+  Planning from {{ start }}. A <span class="tag bad">bottleneck</span> is a course whose next offering is a year or more away, or not in the published data.
+</div>
+<form method="post" action="/plan">
+  {% include "_hidden.html" %}
+  {% for code in done %}<input type="hidden" name="done" value="{{ code }}">{% endfor %}
+
+  {% for row in rows %}
+  <div class="group depth{{ row.depth }}">
+    <h3>{{ row.group.name }}
+      <span class="hint">– rule: {% if row.group.max_credits == row.group.min_credits %}{{ row.group.min_credits }} cr{% else %}{{ row.group.min_credits }}–{{ row.group.max_credits if row.group.max_credits is not none else "…" }} cr{% endif %}</span></h3>
+    <div>
+      Done {{ row.status.counted }} cr ·
+      {% if row.needed > 0 %}<span class="warn">still needs {{ row.needed }} cr</span>{% else %}<span class="ok">complete</span>{% endif %}
+      {% if row.status.not_counted %} · <span class="warn">{{ row.status.not_counted }} cr over the max do not count</span>{% endif %}
+    </div>
+    {% if row.open_courses %}
+    <table>
+      <tr><th>Take</th><th>Course</th><th>cr</th><th>Next offering from your start</th></tr>
+      {% for item in row.open_courses %}
+      <tr>
+        <td><input type="checkbox" name="chosen" value="{{ item.course.code }}" {% if item.required %}checked{% endif %} aria-label="take {{ item.course.name }}"></td>
+        <td>{{ item.course.name }} <span class="src">{{ item.course.code }}</span>
+          {% if item.required %}<span class="tag">required</span>{% endif %}</td>
+        <td>{{ item.course.credits }}</td>
+        <td>{{ item.next }}{% if item.wait is not none %} <span class="src">wait {{ item.wait }} period{{ "s" if item.wait != 1 }}</span>{% endif %}
+          {% if item.bottleneck %} <span class="tag bad">bottleneck</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+    {% if row.free_allowed %}
+    <label>Free-choice credits you plan here <span class="hint">– no fixed timing in the data</span>
+      <input type="number" name="free_{{ row.group.group_id }}" min="0" max="60" value="0">
+    </label>
+    {% endif %}
+  </div>
+  {% endfor %}
+  <p class="hint">"Required" means the curriculum says take every course in that group. Everything else is your choice.</p>
+  <button type="submit">Build my plan</button>
+</form>
+{% endblock %}
