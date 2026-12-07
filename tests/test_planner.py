@@ -102,3 +102,52 @@ def test_course_with_one_chance_left_is_placed_first():
         Semester("spring 2028", ("TX00FL86",), 0, 5),
     ]
     assert result.unscheduled == []
+
+
+def test_thesis_is_placed_after_the_other_courses():
+    # TXD25S1 thesis parts run in 4/2029. Sensor Technologies runs in 1/2028.
+    courses, _ = load_curriculum("TXD25S1")
+    calendar = offering_calendar("Electronics")
+    thesis = {"XX00EL75", "XX00EL76", "XX00EL77"}
+
+    result = build_plan(courses, calendar, thesis | {"TX00FL93"}, 0, Period(3, 2027), 30,
+                        final_codes=thesis)
+
+    assert result.semesters[-1].label == "spring 2029"
+    assert set(result.semesters[-1].courses) == thesis
+
+
+def test_thesis_with_no_offering_after_the_other_courses_is_unscheduled():
+    # TXD24S1's thesis TX00ED85 runs only in 3/2028, before Sensor Technologies (1/2028 is
+    # autumn 2028, later). It must not be planned in the middle of the studies.
+    courses, _ = load_curriculum("TXD24S1")
+    calendar = offering_calendar("Electronics")
+
+    result = build_plan(courses, calendar, {"TX00ED85", "TX00FL93"}, 0, Period(3, 2027), 30,
+                        final_codes={"TX00ED85"})
+
+    assert Unscheduled("TX00ED85", "no offering after your other courses") in result.unscheduled
+
+
+def test_prerequisite_pushes_a_course_after_it():
+    # From autumn 2027: Radio Technology (TX00FL86) next runs in 3/2028 (spring 2028).
+    # EMC (TX00FL88) runs in 1/2027 (autumn 2027), but the study guide asks for
+    # Radio Technology first, so EMC moves to 1/2028 (autumn 2028).
+    courses, _ = load_curriculum("TXD25S1")
+    calendar = offering_calendar("Electronics")
+    codes = {"TX00FL86", "TX00FL88"}
+
+    free = build_plan(courses, calendar, codes, 0, Period(1, 2027), 30)
+    ordered = build_plan(courses, calendar, codes, 0, Period(1, 2027), 30,
+                         prerequisites={"TX00FL88": ["TX00FL86"]})
+
+    assert ("TX00FL88",) in [s.courses for s in free.semesters if s.label == "autumn 2027"]
+    assert [s.label for s in ordered.semesters if "TX00FL88" in s.courses] == ["autumn 2028"]
+
+
+def test_prerequisites_file_is_read():
+    from gpc.curriculum import load_prerequisites
+
+    prereqs = load_prerequisites()
+
+    assert ("TX00FL85", "Mikrokontrollerit ja ohjelmointi tai vastaavat tiedot") in prereqs["TX00FL89"]

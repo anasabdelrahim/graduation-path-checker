@@ -1,76 +1,190 @@
 {% extends "base.html" %}
+{% block style %}
+.why { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px; }
+.why .k { font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+.why .v { font-size:19px; font-weight:700; margin:6px 0; }
+.tl { overflow-x:auto; }
+.tl-in { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(170px, 1fr); gap:12px; }
+.sem { border:1px solid var(--line); border-radius:12px; padding:12px; background:var(--soft); display:flex; flex-direction:column; gap:6px; }
+.it { font-size:13px; line-height:1.35; padding:6px 8px; border-radius:8px; background:#fff; border:1px solid var(--line); }
+.it.neck { background:var(--bad-bg); border-color:var(--bad-line); }
+.it.big { background:#EEF2FA; border-color:#C5D2EC; }
+.it.free { background:var(--ok-bg); border-color:var(--ok-line); }
+.road { overflow-x:auto; padding:8px 4px 4px; }
+.road-in { display:flex; align-items:flex-start; min-width:max-content; }
+.stop { display:flex; flex-direction:column; align-items:center; gap:8px; width:90px; text-align:center; opacity:0; animation:pop .45s ease-out forwards; animation-delay:calc(var(--i) * 140ms); }
+.ring { width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px;
+        background:conic-gradient(var(--ink) calc(var(--p) * 1%), #E4E2DC 0); position:relative; }
+.ring::after { content:""; position:absolute; inset:6px; border-radius:50%; background:#fff; }
+.ring span { position:relative; z-index:1; }
+.ring.neck { background:conic-gradient(var(--bad) calc(var(--p) * 1%), #F5C4AE 0); }
+.link { flex:1 0 18px; height:4px; margin-top:24px; background:#D4D1C9; position:relative; overflow:hidden; border-radius:2px; }
+.link::after { content:""; position:absolute; inset:0; background:var(--ink); transform:scaleX(0); transform-origin:left; animation:draw .35s ease-out forwards; animation-delay:calc(var(--i) * 140ms + 80ms); }
+.cap { width:64px; height:64px; border-radius:50%; background:var(--accent); display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 6px #FFE2D3; }
+.stop b { font-size:13px; } .stop small { font-size:12px; color:var(--muted); }
+@keyframes pop { from { opacity:0; transform:translateY(8px) scale(.9); } to { opacity:1; transform:none; } }
+@keyframes draw { to { transform:scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .stop, .link::after { animation:none; opacity:1; transform:none; } }
+@media print { .top, footer, .noprint { display:none; } body { background:#fff; } }
+{% endblock %}
 {% block content %}
-<div class="steps"><span>1 Your courses</span><span>2 Check matches</span><span>3 Choose</span><span class="now">4 Plan</span></div>
-<h2>Your plan</h2>
-
-<div class="box">
-  {% if graduation %}
-  Earliest graduation with these choices: <span class="big">{{ graduation }}</span>
-  <div class="src">source: study guide timing ({{ data_date }}) + your choices + your limit of {{ limit }} cr per semester, planning from {{ start }}</div>
-  {% else %}
-  Nothing could be planned yet.
-  {% endif %}
-  {% if floor_end %}
-  <p>You planned <strong>{{ planned_credits }} cr</strong>. At your limit of {{ limit }} cr per semester that needs at least
-  <strong>{{ floor_semesters }} semesters</strong>, so even if every course were offered every period you could not finish before
-  <strong>{{ floor_end }}</strong>. The rest of the difference comes from <em>when</em> courses are offered.</p>
-  {% endif %}
-  {% if missing > 0 %}
-  <p class="bad">Your choices still leave <strong>{{ missing }} cr</strong> missing for the degree, so you cannot graduate with this plan yet. Go back and choose more.</p>
-  {% endif %}
-  {% if target %}
-    {% if reachable %}
-    <p class="ok"><strong>Your target {{ target }} is reachable.</strong></p>
-    {% elif reachable is not none %}
-    <p class="bad"><strong>Your target {{ target }} is not reachable with this plan.</strong></p>
+<section class="card" style="display:flex; flex-wrap:wrap; gap:28px; align-items:center; padding:28px" aria-labelledby="result">
+  <div style="flex:1 1 380px; min-width:0">
+    {% if graduation %}
+    <div class="hint" style="font-size:14px">{{ "Earliest graduation with your choices" if missing == 0 else "Your last planned course ends in" }}</div>
+    <h1 id="result" style="font-size:42px; margin:4px 0">{{ graduation }}</h1>
+    <div class="src">source: study guide timing ({{ data_date }}) + your choices + your limit of {{ limit }} cr per semester, planning from {{ start }}</div>
+    {% else %}
+    <h1 id="result">Nothing could be planned yet</h1>
     {% endif %}
+  </div>
+  <div style="flex:1 1 320px; min-width:0" class="stack">
+    {% if missing > 0 %}
+    <div style="padding:14px 16px; border-radius:12px; background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn)"><b>{{ missing }} cr are still missing for the degree.</b> This is not a graduation date yet: go back and choose more courses.</div>
+    {% endif %}
+    {% if target %}
+      {% if reachable %}
+      <div style="padding:14px 16px; border-radius:12px; background:var(--ok-bg); border:1px solid var(--ok-line); color:var(--ok)"><b>Your target, {{ target }}, is reachable.</b></div>
+      {% elif reachable is not none %}
+      <div style="padding:14px 16px; border-radius:12px; background:var(--bad-bg); border:1px solid var(--bad-line); color:var(--bad)"><b>Your target, {{ target }}, is not reachable with this plan.</b> The reasons are below.</div>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+
+{% if timeline %}
+<section class="card" style="margin-top:20px" aria-labelledby="road">
+  <h2 id="road">Your road to graduation</h2>
+  <p class="hint" style="margin:2px 0 8px">Each circle is a semester, filled up to your limit of {{ limit }} cr. Red marks a semester with a course that runs rarely. Courses follow their prerequisites from the study guide, and the thesis comes last.</p>
+  <div class="road"><div class="road-in">
+    {% for s in timeline %}
+    <div class="stop" style="--i:{{ loop.index0 * 2 }}">
+      <div class="ring {{ 'neck' if s.neck }}" style="--p:{{ s.pct }}"><span>{{ s.total }}</span></div>
+      <b>{{ s.label|capitalize }}</b>
+      <small>{{ s["items"]|length }} item{{ "s" if s["items"]|length != 1 }}{% if s.neck %} · <span style="color:var(--bad); font-weight:600">rare course</span>{% endif %}</small>
+    </div>
+    <div class="link" style="--i:{{ loop.index0 * 2 + 1 }}" aria-hidden="true"></div>
+    {% endfor %}
+    <div class="stop" style="--i:{{ timeline|length * 2 }}; width:116px">
+      <div class="cap" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></div>
+      <b>{{ grad_short if missing == 0 else "Not yet: " ~ missing ~ " cr missing" }}</b>
+      <small>{{ "graduation" if missing == 0 else "choose more courses" }}</small>
+    </div>
+  </div></div>
+</section>
+{% endif %}
+
+{% if summary %}
+<section class="card" style="margin-top:20px; display:flex; gap:14px; align-items:flex-start" aria-label="Summary">
+  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--info)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none; margin-top:3px"><path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6.1z"/></svg>
+  <div><p style="margin:0; font-size:17px">{{ summary }}</p>
+    <div class="src" style="margin-top:6px">Summary written by {{ summary_mode }} from the numbers on this page. Every number was computed by plain code, not by the AI.</div></div>
+</section>
+{% endif %}
+
+<section class="card" style="margin-top:20px" aria-labelledby="whatif">
+  <h2 id="whatif">What if you studied more, or less?</h2>
+  <p class="hint" style="margin:2px 0 12px">The same courses, planned with a different credit limit per semester.</p>
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px">
+    {% for w in what_if %}
+    <div style="border:{{ '2px solid var(--ink)' if w.current else '1px solid var(--line)' }}; border-radius:12px; padding:12px; background:{{ '#fff' if w.current else 'var(--soft)' }}">
+      <div class="src">{{ w.limit }} cr / semester{% if w.current %} · your choice{% endif %}</div>
+      <div style="font-weight:700; font-size:16px; margin-top:4px">{{ w.graduation }}</div>
+      {% if w.unscheduled %}<div class="src" style="color:var(--bad)">{{ w.unscheduled }} course{{ "s" if w.unscheduled != 1 }} not planned</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{% if floor_end or bottlenecks or moved %}
+<h2 style="margin:28px 0 12px">What decides the date</h2>
+<div class="why">
+  {% if floor_end %}
+  <div class="card"><div class="k">1 · Workload</div>
+    <div class="v">{{ planned_credits }} cr ÷ {{ limit }} cr = {{ floor_semesters }} semester{{ "s" if floor_semesters != 1 }}</div>
+    <p style="margin:0">Even if every course ran every period, you could not finish before <b>{{ floor_end }}</b>.</p>
+    <div class="src" style="margin-top:8px">from: your choices + your credit limit</div></div>
+  {% endif %}
+  {% if bottlenecks %}
+  <div class="card"><div class="k">2 · Timing</div>
+    <div class="v">{{ bottlenecks|length }} course{{ "s" if bottlenecks|length != 1 }} with a long wait</div>
+    <ul style="margin:0; padding-left:18px">{% for name, when in bottlenecks %}<li>{{ name }}: next {{ when }}</li>{% endfor %}</ul>
+    <div class="src" style="margin-top:8px">from: Metropolia study guide ({{ data_date }})</div></div>
+  {% endif %}
+  {% if moved %}
+  <div class="card"><div class="k">3 · Full semesters</div>
+    <div class="v">{{ moved|length }} course{{ "s" if moved|length != 1 }} moved later</div>
+    <p style="margin:0">Their earlier run was already full at your limit: {{ moved|join(", ") }}.</p>
+    <div class="src" style="margin-top:8px">from: your credit limit of {{ limit }} cr</div></div>
   {% endif %}
 </div>
+{% endif %}
+
+{% if prereq_notes %}
+<section class="card" style="margin-top:16px; border-color:#C5D2EC; background:#F4F7FD" aria-labelledby="pre">
+  <h2 id="pre" style="color:var(--info)">Prerequisites to check</h2>
+  <p class="hint" style="margin:2px 0 8px">You chose these courses without the course the study guide asks for first. The plan still includes them: you may have equivalent knowledge.</p>
+  <ul style="margin:0; padding-left:18px">{% for name, req, text in prereq_notes %}<li><b>{{ name }}</b> asks for <b>{{ req }}</b> first <span class="src">(study guide: “{{ text }}”)</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
 
 {% if reasons %}
-<h3>Why the plan ends after your target</h3>
-<table>
-  <tr><th>Course</th><th>Reason</th></tr>
-  {% for code, reason in reasons %}
-  <tr><td>{% if code in courses %}{{ courses[code].name }} <span class="src">{{ code }}</span>{% else %}{{ code }}{% endif %}</td><td>{{ reason }}</td></tr>
-  {% endfor %}
-</table>
+<details class="card" style="margin-top:16px">
+  <summary style="cursor:pointer; font-weight:600">Why the plan ends after your target, course by course ({{ reasons|length }})</summary>
+  <ul style="margin:12px 0 0; padding-left:18px">
+    {% for code, reason in reasons %}<li>{% if code in courses %}<b>{{ courses[code].name }}</b> <span class="src">{{ code }}</span>{% else %}<b>{{ code }}</b>{% endif %}: {{ reason }}</li>{% endfor %}
+  </ul>
+</details>
+{% endif %}
+
+<section class="card stack" style="margin-top:24px" aria-labelledby="tl">
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:center">
+    <h2 id="tl">Semester by semester</h2>
+    <div class="hint" style="display:flex; flex-wrap:wrap; gap:12px">
+      <span><span class="chip bad">red</span> long wait</span><span><span class="chip info">blue</span> 15 cr+ (placement, thesis…)</span><span><span class="chip ok">green</span> free choice</span>
+    </div>
+  </div>
+  <div class="tl"><div class="tl-in">
+    {% for s in timeline %}
+    <div class="sem">
+      <b>{{ s.label|capitalize }}</b>
+      <div class="bar"><span style="width:{{ s.pct }}%; background:var(--ink)"></span></div>
+      <div class="src">{{ s.total }} / {{ limit }} cr</div>
+      {% for name, cr, kind in s["items"] %}<div class="it {{ kind }}">{{ name }} <span class="src">{{ cr }} cr</span></div>{% endfor %}
+    </div>
+    {% else %}
+    <p>No courses chosen.</p>
+    {% endfor %}
+  </div></div>
+</section>
+
+{% if unscheduled %}
+<section class="card" style="margin-top:24px">
+  <h2>Courses that could not be planned</h2>
+  <ul style="margin:8px 0 0; padding-left:18px">{% for code, text in unscheduled %}<li><b>{{ courses[code].name }}</b> <span class="src">{{ code }}</span>: {{ text }}.</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if no_offering or bottlenecks %}
+<section class="card stack" style="margin-top:24px; background:var(--ink); color:#fff; border-color:var(--ink)">
+  <h2>Questions to take to your tutor</h2>
+  <ul style="margin:0; padding-left:18px; color:#E6E8EE">
+    {% for name in no_offering %}<li>Is {{ name }} offered again? It has no later offering in the published data.</li>{% endfor %}
+    {% for name, when in bottlenecks %}<li>Can {{ name }} be taken earlier or replaced? Its next run is {{ when }}.</li>{% endfor %}
+  </ul>
+</section>
 {% endif %}
 
 {% if problems %}
-<h3>Notes on your choices</h3>
-<ul>{% for p in problems %}<li>{{ p.message }}</li>{% endfor %}</ul>
+<details class="card" style="margin-top:16px">
+  <summary style="cursor:pointer; font-weight:600">Notes on your choices ({{ problems|length }})</summary>
+  <ul style="margin:12px 0 0; padding-left:18px">{% for p in problems %}<li>{{ p.message }}</li>{% endfor %}</ul>
+</details>
 {% endif %}
 
-<h3>Semester by semester</h3>
-<table>
-  <tr><th>Semester</th><th>Courses</th><th>cr</th></tr>
-  {% for s in plan.semesters %}
-  <tr>
-    <td>{{ s.label }}</td>
-    <td>
-      {% for code in s.courses %}{{ courses[code].name }} <span class="src">{{ code }}, {{ courses[code].credits }} cr</span><br>{% endfor %}
-      {% if s.free_credits %}Free-choice credits: {{ s.free_credits }} cr <span class="src">no fixed timing</span>{% endif %}
-    </td>
-    <td>{{ s.total_credits }}</td>
-  </tr>
-  {% else %}
-  <tr><td colspan="3">No courses chosen.</td></tr>
-  {% endfor %}
-</table>
-
-{% if unscheduled %}
-<h3>Courses that could not be planned</h3>
-<ul>{% for code, text in unscheduled %}<li>{{ courses[code].name }} ({{ code }}): {{ text }}. Ask your tutor.</li>{% endfor %}</ul>
-{% endif %}
-
-<h3>What this plan assumes</h3>
-<ul class="hint">
-  <li>Course timing is taken from the cohorts in the study guide ({{ data_date }}). A course with no later offering may still be offered to a later cohort.</li>
-  <li>Prerequisites are not checked.</li>
-  <li>The credit limit of {{ limit }} cr per semester is your own input.</li>
-  <li>Free-choice credits have no fixed timing and fill the earliest room in your plan.</li>
-  <li>This is a planning aid. Confirm your study plan with your tutor.</li>
-</ul>
-<p><a href="/">Start again</a></p>
+<div class="actions noprint" style="margin-top:24px">
+  <a class="btn ghost" href="/?curriculum={{ curriculum_id }}">Start again</a>
+  <button class="btn ghost" type="button" onclick="window.print()">Print or save as PDF</button>
+</div>
+<p class="note">Assumes: timing from the cohorts in the study guide; every course is expected to run again each year (marked "expected run" until the study guide publishes it); work placements are open in any semester; prerequisites from the study guide set the order; the thesis comes last; free-choice credits fill the earliest room. A planning aid, not an official study plan.</p>
 {% endblock %}

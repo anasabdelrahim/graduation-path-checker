@@ -1,48 +1,64 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="steps"><span>1 Your courses</span><span>2 Check matches</span><span class="now">3 Choose</span><span>4 Plan</span></div>
-<h2>Choose your remaining courses</h2>
-<div class="box">
-  Still needed for the degree: <span class="big">{{ remaining }} cr</span>
-  <div class="src">source: {{ curriculum_id }} group rules (study guide) + the {{ done|length }} courses you confirmed</div>
-  Planning from {{ start }}. A <span class="tag bad">bottleneck</span> is a course whose next offering is a year or more away, or not in the published data.
-</div>
-<form method="post" action="/plan">
+<h1>Choose your remaining courses</h1>
+<p class="lead">You decide. Each module shows what it still needs and when every open course runs. Required courses are ticked for you; untick any you plan to replace.</p>
+<form method="post" action="/plan" class="row">
   {% include "_hidden.html" %}
   {% for code in done %}<input type="hidden" name="done" value="{{ code }}">{% endfor %}
-
-  {% for row in rows %}
-  <div class="group depth{{ row.depth }}">
-    <h3>{{ row.group.name }}
-      <span class="hint">– rule: {% if row.group.max_credits == row.group.min_credits %}{{ row.group.min_credits }} cr{% else %}{{ row.group.min_credits }}–{{ row.group.max_credits if row.group.max_credits is not none else "…" }} cr{% endif %}</span></h3>
-    <div>
-      Done {{ row.status.counted }} cr ·
-      {% if row.needed > 0 %}<span class="warn">still needs {{ row.needed }} cr</span>{% else %}<span class="ok">complete</span>{% endif %}
-      {% if row.status.not_counted %} · <span class="warn">{{ row.status.not_counted }} cr over the max do not count</span>{% endif %}
+  <section class="stack" style="flex:999 1 600px; min-width:0">
+    <p class="slots-legend" style="margin:0; flex-wrap:wrap"><i aria-hidden="true"></i> published run <i class="exp" aria-hidden="true" style="margin-left:10px"></i> expected (runs every year, not published yet)</p>
+    {% for row in rows %}
+    <div class="group d{{ row.depth }}">
+      <div class="gh">
+        <div style="min-width:0">
+          <h3>{{ row.group.name }} <span class="hint">· {% if row.group.max_credits == row.group.min_credits %}{{ row.group.min_credits }} cr{% else %}{{ row.group.min_credits }}–{{ row.group.max_credits if row.group.max_credits is not none else "…" }} cr{% endif %}</span></h3>
+          <div class="src">done {{ row.status.counted }} cr{% if row.status.not_counted %} · {{ row.status.not_counted }} cr over the max do not count{% endif %}</div>
+        </div>
+        {% if row.needed > 0 %}<span class="chip warn">still needs {{ row.needed }} cr</span>{% else %}<span class="chip ok">complete</span>{% endif %}
+      </div>
+      {% if row.group.min_credits %}<div class="bar" style="border-radius:0"><span style="width:{{ [100, (row.status.counted / row.group.min_credits * 100)|round|int]|min }}%"></span></div>{% endif %}
+      {% if row.open_courses and row.show_courses %}
+      <div class="ctable">
+        {% with head_label="Take" %}{% include "_course_head.html" %}{% endwith %}
+        {% for item in row.open_courses %}{% with field="chosen", checked=item.required, show_required=True %}{% include "_course_row.html" %}{% endwith %}{% endfor %}
+      </div>
+      {% endif %}
+      {% if row.free_allowed and row.show_courses %}
+      <div style="padding:12px 16px; display:flex; flex-wrap:wrap; align-items:center; gap:10px">
+        <label for="free_{{ row.group.group_id }}">Free-choice credits I plan here <span class="hint">(any course; no fixed timing)</span></label>
+        <input id="free_{{ row.group.group_id }}" type="number" name="free_{{ row.group.group_id }}" min="0" max="60" value="0" style="width:90px">
+      </div>
+      {% endif %}
     </div>
-    {% if row.open_courses %}
-    <table>
-      <tr><th>Take</th><th>Course</th><th>cr</th><th>Next offering from your start</th></tr>
-      {% for item in row.open_courses %}
-      <tr>
-        <td><input type="checkbox" name="chosen" value="{{ item.course.code }}" {% if item.required %}checked{% endif %} aria-label="take {{ item.course.name }}"></td>
-        <td>{{ item.course.name }} <span class="src">{{ item.course.code }}</span>
-          {% if item.required %}<span class="tag">required</span>{% endif %}</td>
-        <td>{{ item.course.credits }}</td>
-        <td>{{ item.next }}{% if item.wait is not none %} <span class="src">wait {{ item.wait }} period{{ "s" if item.wait != 1 }}</span>{% endif %}
-          {% if item.bottleneck %} <span class="tag bad">bottleneck</span>{% endif %}</td>
-      </tr>
-      {% endfor %}
-    </table>
-    {% endif %}
-    {% if row.free_allowed %}
-    <label>Free-choice credits you plan here <span class="hint">– no fixed timing in the data</span>
-      <input type="number" name="free_{{ row.group.group_id }}" min="0" max="60" value="0">
-    </label>
-    {% endif %}
-  </div>
-  {% endfor %}
-  <p class="hint">"Required" means the curriculum says take every course in that group. Everything else is your choice.</p>
-  <button type="submit">Build my plan</button>
+    {% endfor %}
+    <div class="actions">
+      <a class="btn ghost" href="/?curriculum={{ curriculum_id }}">Start again</a>
+      <button class="btn" type="submit">Build my plan</button>
+    </div>
+  </section>
+  <aside class="card stack" style="flex:1 1 280px; min-width:0; background:var(--ink); color:#fff; border-color:var(--ink)" aria-labelledby="sum">
+    <h2 id="sum" style="font-size:15px; color:#C9CCD4; font-weight:500">Your degree</h2>
+    <div style="font-size:38px; font-weight:700; line-height:1.1"><span id="planned">{{ done_credits }}</span><span style="font-size:16px; font-weight:400; color:#C9CCD4"> / {{ done_credits + remaining }} cr</span></div>
+    <div class="bar" style="background:#3A3F4B"><span id="plannedBar" style="width:0; background:#FF8A4C"></span></div>
+    <ul style="margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:8px; font-size:14px">
+      <li style="display:flex; justify-content:space-between"><span>Done</span><b>{{ done_credits }} cr</b></li>
+      <li style="display:flex; justify-content:space-between"><span>Chosen now</span><b><span id="chosen">0</span> cr</b></li>
+      <li style="display:flex; justify-content:space-between"><span>Still needed before choosing</span><b>{{ remaining }} cr</b></li>
+    </ul>
+    <p style="margin:0; font-size:13px; color:#C9CCD4">Planning from {{ start }}. Red notes mark courses whose next run is a year or more away: choose them early. The next page checks every module rule.</p>
+  </aside>
 </form>
+<script>
+  // Running total for the sidebar (display only; the server checks the rules).
+  const inputs = document.querySelectorAll('input[name=chosen], input[name^=free_]');
+  const update = () => {
+    let sum = 0;
+    inputs.forEach(i => { sum += i.type === 'checkbox' ? (i.checked ? Number(i.dataset.cr) : 0) : Number(i.value || 0); });
+    document.getElementById('chosen').textContent = sum;
+    document.getElementById('planned').textContent = {{ done_credits }} + sum;
+    document.getElementById('plannedBar').style.width = Math.min(100, ({{ done_credits }} + sum) / {{ done_credits + remaining or 1 }} * 100) + '%';
+  };
+  inputs.forEach(i => i.addEventListener('input', update));
+  update();
+</script>
 {% endblock %}

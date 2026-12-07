@@ -65,3 +65,19 @@ def test_next_offering_ignores_a_course_that_already_started():
 
 def test_next_offering_with_no_offerings():
     assert next_offering([], Period(1, 2027)) is None
+
+
+def test_project_yearly_repeats_the_latest_offering():
+    from gpc.calendar import project_yearly
+    calendar = {
+        "A": [(Period(1, 2025),), (Period(1, 2026),)],
+        "B": [(Period(3, 2027), Period(4, 2027))],
+        "C": [],  # no timing at all: nothing to repeat
+    }
+    projected, expected = project_yearly(calendar, 2028)
+
+    assert projected["A"] == [(Period(1, 2025),), (Period(1, 2026),),
+                              (Period(1, 2027),), (Period(1, 2028),)]
+    assert ("A", (Period(1, 2027),)) in expected
+    assert projected["B"][-1] == (Period(3, 2028), Period(4, 2028))
+    assert projected["C"] == []

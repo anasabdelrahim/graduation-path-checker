@@ -18,20 +18,26 @@ from flask import Flask, Response, abort, render_template, request
 
 from gpc.advice import (
     capacity_floor,
+    final_courses,
     late_reasons,
+    semester_slots,
     unscheduled_text,
     next_period_after,
     offering_text,
     upcoming_periods,
     wait_for,
 )
-from gpc.calendar import offering_calendar
+from gpc.calendar import offering_calendar, open_every_semester, project_yearly
 from gpc.choices import accepted_free_credits, check_choices
-from gpc.curriculum import list_curricula, load_curriculum, programme_of
+from gpc.curriculum import (
+    list_curricula, load_curriculum, load_flexible, load_links, load_prerequisites,
+    programme_of,
+)
 from gpc.matching import match_courses
 from gpc.periods import Period
 from gpc.planner import build_plan
 from gpc.status import effective_needed, group_status, remaining_credits
+from gpc.summary import summarize
 
 BASE = Path(__file__).parent
 DATA = BASE / "data"
@@ -96,7 +102,7 @@ def read_settings(form):
 
 def settings_fields(form):
     """The hidden fields every page passes on."""
-    return {key: form.get(key, "") for key in ("curriculum", "start", "limit", "target")}
+    return {key: form.get(key, "") for key in ("curriculum", "start", "limit", "target", "lang")}
 
 
 def period_text(period):
@@ -110,12 +116,33 @@ def period_text(period):
 def start_page():
     first = next_period_after(date.today())
     periods = upcoming_periods(first, 12)
-    curricula = [(cid, programme_of(cid)) for cid in list_curricula(DATA)]
+    curricula = sorted(
+        ((cid, programme_of(cid)) for cid in list_curricula(DATA)),
+        key=lambda item: (item[1] != "Electronics", item[0]),
+    )
+    curriculum_id = request.args.get("curriculum") or curricula[0][0]
+    if curriculum_id not in dict(curricula):
+        abort(400, "unknown curriculum")
+    try:
+        start = Period.parse(request.args.get("start") or f"{first.number}/{first.year}")
+    except ValueError:
+        abort(400, "bad start period")
+    courses, groups = load_curriculum(curriculum_id, DATA)
+    published, calendar, expected = course_calendar(curriculum_id, start)
+    statuses, _ = group_status(courses, groups, [])
+    rows = group_rows(courses, groups, statuses, calendar, start, (),
+                      load_links(curriculum_id, DATA), expected)
     return render_template(
         "start.html",
+        step=1,
         curricula=curricula,
+        curriculum_id=curriculum_id,
+        programme=dict(curricula)[curriculum_id],
         periods=[(f"{p.number}/{p.year}", period_text(p)) for p in periods],
-        first=f"{first.number}/{first.year}",
+        start_value=f"{start.number}/{start.year}",
+        rows=rows,
+        slot_labels=[label for label, _ in semester_slots([], start)],
+        total=sum(g.min_credits for g in groups.values() if g.parent is None),
     )
 
 
@@ -124,12 +151,15 @@ def start_page():
 def match_page():
     curriculum_id, courses, _ = read_curriculum(request.form)
     read_settings(request.form)  # check them early
+    ticked = sorted({code for code in request.form.getlist("done") if code in courses})
     matches, mode = match_courses(request.form.get("pasted", ""), courses)
     course_options = sorted(courses.values(), key=lambda c: c.name)
     return render_template(
         "match.html",
+        step=2,
         matches=matches,
         mode=mode,
+        ticked=[courses[code] for code in ticked],
         courses=course_options,
         hidden=settings_fields(request.form),
         curriculum_id=curriculum_id,
@@ -143,36 +173,18 @@ def choose_page():
     start, _, _ = read_settings(request.form)
     done = sorted({code for code in request.form.getlist("done") if code in courses})
     statuses, _ = group_status(courses, groups, done)
-    calendar = offering_calendar(programme_of(curriculum_id), DATA)
+    published, calendar, expected = course_calendar(curriculum_id, start)
 
-    rows = []
-    for group in _tree_order(groups):
-        own = [c for c in courses.values() if c.group == group.group_id]
-        open_courses = []
-        for course in own:
-            if course.code in done:
-                continue
-            offering, wait, bottleneck = wait_for(calendar[course.code], start)
-            open_courses.append({
-                "course": course,
-                "next": offering_text(offering) if offering else
-                        "no offering in the published data",
-                "wait": wait,
-                "bottleneck": bottleneck,
-                "required": _take_all(group, own, groups),
-            })
-        rows.append({
-            "group": group,
-            "depth": _depth(group, groups),
-            "status": statuses[group.group_id],
-            "needed": effective_needed(group.group_id, groups, statuses),
-            "open_courses": open_courses,
-            "free_allowed": not own,
-        })
+    rows = group_rows(courses, groups, statuses, calendar, start, done,
+                      load_links(curriculum_id, DATA), expected)
 
+    slot_labels = [label for label, _ in semester_slots([], start)]
     return render_template(
         "choose.html",
+        step=3,
         rows=rows,
+        slot_labels=slot_labels,
+        done_credits=sum(courses[c].credits for c in done),
         done=done,
         remaining=remaining_credits(groups, statuses),
         hidden=settings_fields(request.form),
@@ -204,20 +216,85 @@ def plan_page():
     statuses, _ = group_status(courses, groups, done | chosen, accepted)
     missing = remaining_credits(groups, statuses)
 
-    calendar = offering_calendar(programme_of(curriculum_id), DATA)
-    plan = build_plan(courses, calendar, chosen, sum(accepted.values()), start, limit)
+    published, calendar, expected = course_calendar(curriculum_id, start)
+    finals = final_courses(courses)
+    prereq_rows = load_prerequisites(DATA)
+    prereqs = {code: [r for r, _ in rows] for code, rows in prereq_rows.items()}
+    plan = build_plan(courses, calendar, chosen, sum(accepted.values()), start, limit, finals,
+                      prereqs)
+    # Prerequisites the student has neither done nor chosen: warn, never block.
+    prereq_notes = [
+        (courses[code].name, courses[req].name, text)
+        for code in sorted(chosen)
+        for req, text in prereq_rows.get(code, [])
+        if req in courses and req not in done and req not in chosen
+    ]
 
     planned_credits = sum(courses[c].credits for c in chosen) + sum(accepted.values())
     floor_semesters, floor_end = capacity_floor(planned_credits, limit, start)
+
+    # Facts for the "why" cards and the tutor questions.
+    bottlenecks = []
+    for code in sorted(chosen):
+        offering, wait, is_bottleneck = wait_for(calendar[code], start)
+        if is_bottleneck and offering and code not in finals:  # the thesis is last anyway
+            bottlenecks.append((courses[code].name, offering_text(offering) +
+                                (" · expected" if (code, offering) in expected else "")))
+    no_offering = [courses[u.code].name for u in plan.unscheduled
+                   if unscheduled_text(u, courses, limit).startswith("no offering")]
+    bottleneck_names = {name for name, _ in bottlenecks}
 
     reachable = None
     reasons = []
     if target and plan.graduation:
         reachable = plan.graduation.sort_key() <= target.sort_key() and missing == 0
         reasons = late_reasons(plan, calendar, start, target, courses, limit)
+    moved = [courses[code].name for code, reason in reasons
+             if code in courses and "was full" in reason]
+
+    # What if the student could take more, or fewer, credits per semester?
+    what_if = []
+    for other in (20, 25, 30, 35, 40):
+        other_plan = build_plan(courses, calendar, chosen, sum(accepted.values()), start, other,
+                                finals, prereqs)
+        what_if.append({
+            "limit": other,
+            "graduation": period_text(other_plan.graduation) if other_plan.graduation else "–",
+            "unscheduled": len(other_plan.unscheduled),
+            "current": other == limit,
+        })
+
+    lang = request.form.get("lang", "en")
+    facts = {
+        "graduation": plan.graduation.semester_label() if plan.graduation else "",
+        "target": target.semester_label() if target else "",
+        "reachable": "yes" if reachable else "",
+        "missing": f"{missing} cr" if missing else "",
+        "bottlenecks": ", ".join(f"{n} ({w})" for n, w in bottlenecks),
+        "moved because semesters were full": ", ".join(moved),
+        "credit limit": f"{limit} cr per semester",
+    }
+    summary, summary_mode = summarize(facts, lang)
+
+    timeline = []
+    for s in plan.semesters:
+        items = []
+        for code in s.courses:
+            course = courses[code]
+            kind = "neck" if course.name in bottleneck_names else \
+                   "big" if course.credits >= 15 else ""
+            guess = not any(o[-1].semester_label() == s.label for o in published.get(code, []))
+            items.append((course.name + (" (expected run)" if guess else ""), course.credits, kind))
+        if s.free_credits:
+            items.append(("Free-choice credits", s.free_credits, "free"))
+        timeline.append({"label": s.label, "total": s.total_credits,
+                         "neck": any(kind == "neck" for _, _, kind in items),
+                         "pct": min(100, round(s.total_credits / limit * 100)),
+                         "items": items})
 
     return render_template(
         "plan.html",
+        step=4,
         curriculum_id=curriculum_id,
         courses=courses,
         plan=plan,
@@ -231,6 +308,15 @@ def plan_page():
         reachable=reachable,
         reasons=reasons,
         planned_credits=planned_credits,
+        bottlenecks=bottlenecks,
+        no_offering=no_offering,
+        moved=moved,
+        timeline=timeline,
+        grad_short=plan.graduation.semester_label().capitalize() if plan.graduation else None,
+        what_if=what_if,
+        prereq_notes=prereq_notes,
+        summary=summary,
+        summary_mode=summary_mode,
         floor_semesters=floor_semesters,
         floor_end=period_text(floor_end) if floor_end else None,
         unscheduled=[(item.code, unscheduled_text(item, courses, limit))
@@ -240,6 +326,69 @@ def plan_page():
 
 
 # --- small helpers for the group tree ---
+
+def course_calendar(curriculum_id, start):
+    """(published calendar, calendar with expected yearly repeats, expected set)."""
+    published = offering_calendar(programme_of(curriculum_id), DATA)
+    calendar, expected = project_yearly(published, start.year + 8)
+    flexible = load_flexible(DATA)
+    calendar, expected = open_every_semester(calendar, expected, flexible,
+                                             start.year - 1, start.year + 8)
+    published = {code: calendar[code] if code in flexible else runs
+                 for code, runs in published.items()}
+    return published, calendar, expected
+
+
+def _last_run(offerings):
+    """The latest semester the course ran in the published data, e.g. "autumn 2026"."""
+    if not offerings:
+        return None
+    return max((o[0] for o in offerings), key=lambda p: p.sort_key()).semester_label()
+
+
+def group_rows(courses, groups, statuses, calendar, start, done, links=None, expected=()):
+    """One row per curriculum group, in study guide order, with its open courses."""
+    prereqs = load_prerequisites(DATA)
+    rows = []
+    for group in _tree_order(groups):
+        own = [c for c in courses.values() if c.group == group.group_id]
+        open_courses = []
+        for course in own:
+            if course.code in done:
+                continue
+            offering, wait, bottleneck = wait_for(calendar[course.code], start)
+            open_courses.append({
+                "course": course,
+                "next": (offering_text(offering) + (" · expected" if (course.code, offering) in expected else ""))
+                        if offering else "no offering in the published data",
+                "expected": bool(offering) and (course.code, offering) in expected,
+                "wait": wait,
+                "bottleneck": bottleneck,
+                "required": _take_all(group, own, groups),
+                "slots": semester_slots(calendar[course.code], start,
+                                        expected={o for c, o in expected if c == course.code}),
+                "last": _last_run(calendar[course.code]),
+                "url": (links or {}).get(course.code),
+                "after": [courses[r].name for r, _ in prereqs.get(course.code, [])
+                          if r in courses],
+            })
+        # Show a group's courses while it, or any group it sits in, still needs credits.
+        open_here = group.min_credits == 0
+        ancestor = group
+        while ancestor is not None:
+            if effective_needed(ancestor.group_id, groups, statuses) > 0:
+                open_here = True
+            ancestor = groups[ancestor.parent] if ancestor.parent else None
+        rows.append({
+            "group": group,
+            "show_courses": open_here,
+            "depth": _depth(group, groups),
+            "status": statuses[group.group_id],
+            "needed": effective_needed(group.group_id, groups, statuses),
+            "open_courses": open_courses,
+            "free_allowed": not own,
+        })
+    return rows
 
 def _tree_order(groups):
     """Groups in the order of the study guide, each parent before its children."""

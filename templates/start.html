@@ -1,37 +1,114 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="steps"><span class="now">1 Your courses</span><span>2 Check matches</span><span>3 Choose</span><span>4 Plan</span></div>
-<h2>Your courses</h2>
-<form method="post" action="/match">
-  <label for="curriculum">Curriculum (your cohort)</label>
-  <select id="curriculum" name="curriculum" required>
-    {% for cid, programme in curricula %}
-    <option value="{{ cid }}">{{ programme }} – {{ cid }}</option>
-    {% endfor %}
-  </select>
+<h1>Your curriculum, course by course</h1>
+<p class="lead">Pick your curriculum to see every course, its credits and when it runs. Tick what you have finished, or paste your transcript and let the AI tick them for you.</p>
 
-  <label for="pasted">Courses you have completed
-    <span class="hint">– one per line, in any format or language (copy from your transcript). Paste only course names or codes, not your name or student number.</span></label>
-  <textarea id="pasted" name="pasted" placeholder="TX00FL72 Johdatus insinööriopintoihin 5 op 4&#10;Engineering Mathematics 1, 5 cr, grade 3&#10;Anturiteknologia"></textarea>
-
-  <label for="start">Plan from period <span class="hint">– the first period you can still take courses in</span></label>
-  <select id="start" name="start">
-    {% for value, text in periods %}
-    <option value="{{ value }}" {% if value == first %}selected{% endif %}>{{ text }}</option>
-    {% endfor %}
-  </select>
-
-  <label for="limit">Max credits per semester <span class="hint">– your own limit (a full-time semester is about 30 cr)</span></label>
-  <input id="limit" name="limit" type="number" min="1" max="60" value="30" required>
-
-  <label for="target">Target graduation period <span class="hint">– optional</span></label>
-  <select id="target" name="target">
-    <option value="">no target</option>
-    {% for value, text in periods %}
-    <option value="{{ value }}">{{ text }}</option>
-    {% endfor %}
-  </select>
-
-  <div><button type="submit">Match my courses</button></div>
+<form method="get" action="/" class="card" style="display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; margin-bottom:20px">
+  <div style="flex:1 1 300px">
+    <label class="f" for="curriculum">Your curriculum</label>
+    <select id="curriculum" name="curriculum" onchange="this.form.submit()">
+      {% for cid, programme in curricula %}<option value="{{ cid }}" {% if cid == curriculum_id %}selected{% endif %}>{{ programme }} · {{ cid }}</option>{% endfor %}
+    </select>
+  </div>
+  <div style="flex:1 1 240px">
+    <label class="f" for="start">Plan from</label>
+    <select id="start" name="start" onchange="this.form.submit()">
+      {% for value, text in periods %}<option value="{{ value }}" {% if value == start_value %}selected{% endif %}>{{ text }}</option>{% endfor %}
+    </select>
+  </div>
+  <noscript><button class="btn ghost" type="submit">Show courses</button></noscript>
+  <div class="hint" style="flex:1 1 100%">{{ curriculum_id }} = {{ programme }}, started autumn 20{{ curriculum_id[3:5] }}. The degree is {{ total }} cr. The marks show the next 6 semesters.</div>
 </form>
+
+
+<form method="post" action="/choose" class="row">
+  <input type="hidden" name="curriculum" value="{{ curriculum_id }}">
+  <input type="hidden" name="start" value="{{ start_value }}">
+  <section class="stack grow" style="flex:999 1 600px" aria-labelledby="courses">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px">
+      <h2 id="courses">Courses in {{ curriculum_id }} <span class="hint">· open a module and tick what you have finished</span></h2>
+      <button type="button" class="btn ghost" style="min-height:40px; padding:0 14px" onclick="toggleAll(this)">Open all</button>
+    </div>
+    <p class="slots-legend" style="margin:0; flex-wrap:wrap"><i aria-hidden="true"></i> published run <i class="exp" aria-hidden="true" style="margin-left:10px"></i> expected (runs every year, not published yet) <span style="margin-left:10px">· info only: tick the box on the left</span></p>
+    {% for row in rows %}
+    {% if row.open_courses %}
+    <details class="group d{{ row.depth }}">
+      <summary class="gh">
+        <span style="display:flex; align-items:center; gap:10px; min-width:0">
+          <svg class="chev" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+          <h3>{{ row.group.name }}</h3>
+        </span>
+        <span style="display:flex; align-items:center; gap:10px">
+          <span class="src"><b data-count="{{ row.group.group_id }}">0</b> / {{ row.open_courses|length }} done</span>
+          <span class="chip plain">{% if row.group.max_credits == row.group.min_credits %}{{ row.group.min_credits }} cr{% else %}{{ row.group.min_credits }}–{{ row.group.max_credits if row.group.max_credits is not none else "…" }} cr{% endif %}{% if row.group.min_credits < row.open_courses|sum(attribute='course.credits') %} · choose{% endif %}</span>
+        </span>
+      </summary>
+      <div class="ctable">
+        {% with head_label="Done" %}{% include "_course_head.html" %}{% endwith %}
+        {% for item in row.open_courses %}{% with field="done", checked=False, show_required=False %}{% include "_course_row.html" %}{% endwith %}{% endfor %}
+      </div>
+    </details>
+    {% else %}
+    <div class="group d{{ row.depth }}"><div class="gh" style="border-bottom:0">
+      <h3>{{ row.group.name }}</h3>
+      <span class="hint">{% if rows|selectattr("group.parent", "equalto", row.group.group_id)|list %}{{ row.group.min_credits }} cr from the modules below{% else %}{{ row.group.min_credits }}{% if row.group.max_credits != row.group.min_credits %}–{{ row.group.max_credits if row.group.max_credits is not none else "…" }}{% endif %} cr of any courses you choose{% endif %}</span>
+    </div></div>
+    {% endif %}
+    {% endfor %}
+  </section>
+
+  <aside class="stack" style="flex:1 1 300px; min-width:0">
+    <div class="card stack" style="background:var(--ink); color:#fff; border-color:var(--ink)">
+      <div><div style="font-size:13px; color:#C9CCD4">Finished so far</div>
+        <div style="font-size:36px; font-weight:700; line-height:1.1"><span id="doneCr">0</span><span style="font-size:16px; font-weight:400; color:#C9CCD4"> / {{ total }} cr</span></div></div>
+      <div class="bar" style="background:#3A3F4B"><span id="doneBar" style="width:0; background:#FF8A4C"></span></div>
+      <fieldset class="pills" style="color:var(--ink)">
+        <legend class="f" style="color:#fff; padding:0">Credits per semester you can take</legend>
+        {% for value, text in [(15, "15"), (20, "20"), (25, "25"), (30, "30 · full-time"), (35, "35")] %}
+        <input type="radio" id="limit{{ value }}" name="limit" value="{{ value }}" {% if value == 30 %}checked{% endif %}><label for="limit{{ value }}">{{ text }}</label>
+        {% endfor %}
+      </fieldset>
+      <div>
+        <label class="f" for="target" style="color:#fff">I want to graduate by <span style="font-weight:400; color:#C9CCD4">(optional)</span></label>
+        <select id="target" name="target">
+          <option value="">no target</option>
+          {% for value, text in periods %}<option value="{{ value }}">{{ text }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="f" for="lang" style="color:#fff">Summary language</label>
+        <select id="lang" name="lang"><option value="en">English</option><option value="fi">Suomi</option></select>
+      </div>
+      <button class="btn" type="submit">Continue with my ticks</button>
+    </div>
+    <div class="card stack">
+      <h2 style="font-size:17px">Faster: paste your transcript</h2>
+      <label class="f" for="pasted" style="font-weight:400; font-size:14px; color:var(--muted)">One course per line, English or Finnish. The AI ticks the matching courses; you check them on the next page.</label>
+      <textarea id="pasted" name="pasted" style="min-height:140px" placeholder="TX00FL72 Johdatus insinööriopintoihin 5 op 4&#10;Anturiteknologia"></textarea>
+      <button class="btn ghost" type="submit" formaction="/match">Match my transcript</button>
+      <div class="hint">Grades and dates are removed before matching. Don't paste your name or student number.</div>
+    </div>
+  </aside>
+</form>
+<script>
+  // Live total of ticked credits (display only; the server does all real counting).
+  const boxes = document.querySelectorAll('input[name=done]');
+  const update = () => {
+    let sum = 0;
+    boxes.forEach(b => { if (b.checked) sum += Number(b.dataset.cr); });
+    document.getElementById('doneCr').textContent = sum;
+    document.getElementById('doneBar').style.width = Math.min(100, sum / {{ total }} * 100) + '%';
+  };
+  boxes.forEach(b => b.addEventListener('change', update));
+  // Per-module "x / n done" counters.
+  const counts = () => document.querySelectorAll('[data-count]').forEach(el => {
+    el.textContent = document.querySelectorAll('input[name=done][data-group="' + el.dataset.count + '"]:checked').length;
+  });
+  boxes.forEach(b => b.addEventListener('change', counts));
+  function toggleAll(button) {
+    const open = button.textContent === 'Open all';
+    document.querySelectorAll('details.group').forEach(d => d.open = open);
+    button.textContent = open ? 'Close all' : 'Open all';
+  }
+</script>
 {% endblock %}

@@ -72,5 +72,40 @@ def list_curricula(data_dir="data"):
     return sorted(
         path.stem
         for path in Path(data_dir).glob("*.csv")
-        if not path.stem.endswith("_groups")
+        if not path.stem.endswith("_groups") and path.stem not in ("links", "prerequisites", "flexible")
     )
+
+
+def load_links(curriculum_id, data_dir="data"):
+    """Return course code -> study guide page URL (empty if there is no links file)."""
+    path = Path(data_dir) / "links.csv"
+    if not path.exists():
+        return {}
+    return {
+        row["code"]: row["url"]
+        for row in _read_rows(path)
+        if row["curriculum"] == curriculum_id
+    }
+
+
+def load_prerequisites(data_dir="data"):
+    """Return course code -> list of (required course code, study guide text)."""
+    path = Path(data_dir) / "prerequisites.csv"
+    if not path.exists():
+        return {}
+    result = {}
+    for row in _read_rows(path):
+        result.setdefault(row["course"], []).append((row["requires"], row["source_text"]))
+    return result
+
+
+def load_flexible(data_dir="data"):
+    """Return course code -> study guide text for courses open in any semester.
+
+    Work placements run as one long implementation (for example 01.01.2026 -
+    31.07.2030) that a student can start whenever the prerequisite is done.
+    """
+    path = Path(data_dir) / "flexible.csv"
+    if not path.exists():
+        return {}
+    return {row["course"]: row["source_text"] for row in _read_rows(path)}

@@ -1,0 +1,10 @@
+<label class="crow">
+  <input type="checkbox" name="{{ field }}" value="{{ item.course.code }}" data-cr="{{ item.course.credits }}" data-group="{{ item.course.group }}" {% if checked %}checked{% endif %}>
+  <span style="min-width:0">{% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener" style="font-weight:600; color:var(--ink)" title="Open in the Metropolia study guide">{{ item.course.name }}<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left:4px; vertical-align:-1px"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg><span class="sr">(opens the study guide)</span></a>{% else %}<b style="font-weight:600">{{ item.course.name }}</b>{% endif %} <span class="src">{{ item.course.code }}</span>
+    {% if show_required and item.required %} <span class="chip plain">required</span>{% endif %}
+    {% if item.after %}<span style="display:block; font-size:12px; color:var(--info)">After: {{ item.after|join(", ") }}</span>{% endif %}
+    {% if item.wait is none %}<span style="display:block" class="src">No run in the published data</span>
+    {% else %}<span style="display:block" class="src">Next: {{ item.next }}{% if item.expected %} <span title="The study guide has not published this run yet. Every course must stay available, so we expect it again.">ⓘ</span>{% endif %}</span>{% endif %}</span>
+  <span>{{ item.course.credits }}</span>
+  <span class="slots">{% for label, on in item.slots %}{% set tip = ('runs in ' if on is sameas true else 'expected in ' if on else 'no run in ') ~ label %}<span class="dot{{ ' on' if on is sameas true else ' exp' if on }}" title="{{ tip }}" aria-label="{{ tip }}"></span>{% endfor %}</span>
+</label>

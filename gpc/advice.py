@@ -2,7 +2,15 @@
 
 from gpc.calendar import next_offering
 from gpc.periods import Period
-from gpc.planner import NO_OFFERING
+from gpc.planner import AFTER_OTHERS, AFTER_PREREQ, NO_OFFERING
+
+FINAL_WORDS = ("thesis", "opinnäytetyö")
+
+
+def final_courses(courses):
+    """Codes of thesis courses, which must come at the end of the studies."""
+    return {code for code, course in courses.items()
+            if any(word in course.name.lower() for word in FINAL_WORDS)}
 
 # A course whose next offering is a year or more away is a bottleneck.
 BOTTLENECK_WAIT = 4  # periods
@@ -67,6 +75,12 @@ def unscheduled_text(item, courses, limit):
     """Say in plain words why the planner could not place a course."""
     if item.reason == NO_OFFERING:
         return "no offering in the published data"
+    if item.reason == AFTER_PREREQ:
+        return ("the study guide asks for another course first, and the published data "
+                "has no offering of this one after it")
+    if item.reason == AFTER_OTHERS:
+        return ("the thesis must come after your other courses, and the published data "
+                "has no later offering of it")
     credits = courses[item.code].credits
     if credits > limit:
         return f"the course ({credits} cr) is bigger than your limit of {limit} cr per semester"
@@ -141,3 +155,28 @@ def _first_period_of_next_semester(period):
     if period.number <= 2:
         return Period(3, period.year + 1)
     return Period(1, period.year)
+
+
+def semester_slots(offerings, start, count=6, expected=()):
+    """For each of the next count semesters from start: (short label, state).
+
+    state is True (published run), "expected" (a yearly repeat we expect but the
+    study guide has not published yet) or False. Short labels look like "Sp 27".
+    """
+    first = start if start.number in (1, 3) else Period(start.number - 1, start.year)
+    slots = []
+    period = first
+    for _ in range(count):
+        season = "Au" if period.number <= 2 else "Sp"
+        here = [o for o in offerings
+                if o[0].semester_label() == period.semester_label()
+                and o[0].sort_key() >= start.sort_key()]
+        if any(o not in expected for o in here):
+            offered = True
+        elif here:
+            offered = "expected"
+        else:
+            offered = False
+        slots.append((f"{season} {str(period.year)[2:]}", offered))
+        period = _first_period_of_next_semester(period)
+    return slots

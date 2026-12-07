@@ -1,40 +1,50 @@
 {% extends "base.html" %}
+{% block style %}
+.m { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:12px 14px; border-radius:12px; border:1px solid; }
+.m.matched { background:var(--ok-bg); border-color:var(--ok-line); }
+.m.uncertain { background:var(--warn-bg); border-color:var(--warn-line); }
+.m.no { background:#fff; border-color:var(--line); }
+.m .what { flex:1 1 260px; min-width:0; }
+.m select { flex:1 1 300px; width:auto; }
+{% endblock %}
 {% block content %}
-<div class="steps"><span>1 Your courses</span><span class="now">2 Check matches</span><span>3 Choose</span><span>4 Plan</span></div>
-<h2>Check the matches</h2>
-<div class="box">
-  Matched by: <strong>{{ mode }}</strong>.
-  {% if mode.startswith("AI") %}The model saw only course names, never grades, dates or credits.{% else %}No AI was used: names were compared letter by letter, so names in another language may not match.{% endif %}
-  Uncertain lines are not counted until you confirm them.
-</div>
-<form method="post" action="/choose">
+<h1>Check what we found</h1>
+<p class="lead">Green lines are counted. Yellow ones need your OK. Nothing is counted until you say so.</p>
+<form method="post" action="/choose" class="card stack">
   {% include "_hidden.html" %}
-  <table>
-    <tr><th>You pasted</th><th>Status</th><th>Course in {{ curriculum_id }}</th></tr>
-    {% for m in matches %}
-    <tr>
-      <td>{{ m.line }}</td>
-      <td>
-        {% if m.status == "matched" %}<span class="tag ok">matched</span>
-        {% elif m.status == "uncertain" %}<span class="tag warn">please confirm</span>
-        {% else %}<span class="tag bad">no match</span>{% endif %}
-      </td>
-      <td>
-        <select name="done">
-          <option value="">– not counted –</option>
-          {% for c in courses %}
-          <option value="{{ c.code }}" {% if c.code == m.code and m.status == "matched" %}selected{% endif %}>
-            {{ c.name }} ({{ c.code }}, {{ c.credits }} cr){% if c.code == m.code and m.status == "uncertain" %} ← suggested{% endif %}
-          </option>
-          {% endfor %}
-        </select>
-      </td>
-    </tr>
-    {% else %}
-    <tr><td colspan="3">Nothing pasted. You can still continue: the plan will start from zero.</td></tr>
-    {% endfor %}
-  </table>
-  <p class="hint">For "please confirm" lines, pick the suggested course yourself if it is right.</p>
-  <button type="submit">Confirm and continue</button>
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px">
+    <h2>Your courses in {{ curriculum_id }}</h2>
+    <span class="chip {{ 'info' if mode.startswith('AI') else 'plain' }}">Matched by {{ mode }}</span>
+  </div>
+  <p class="hint" style="margin:0">{% if mode.startswith("AI") %}The model saw only course names, never grades, dates or credits.{% else %}No AI was used: names were compared letter by letter, so names in another language may not match.{% endif %}</p>
+  {% if ticked %}
+  <div class="m matched">
+    <div class="what"><span class="chip ok">ticked by you</span>
+      <div style="margin-top:4px">{{ ticked|map(attribute="name")|join(", ") }}</div></div>
+    {% for c in ticked %}<input type="hidden" name="done" value="{{ c.code }}">{% endfor %}
+  </div>
+  {% endif %}
+  {% for m in matches %}
+  <div class="m {{ 'matched' if m.status == 'matched' else 'uncertain' if m.status == 'uncertain' else 'no' }}">
+    <div class="what">
+      {% if m.status == "matched" %}<span class="chip ok">matched</span>
+      {% elif m.status == "uncertain" %}<span class="chip warn">please confirm</span>
+      {% else %}<span class="chip bad">no match</span>{% endif %}
+      <div style="margin-top:4px">You wrote: <b>{{ m.line }}</b></div>
+    </div>
+    <select name="done" aria-label="Course for: {{ m.line }}">
+      <option value="">– not counted –</option>
+      {% for c in courses %}
+      <option value="{{ c.code }}" {% if c.code == m.code and m.status == "matched" %}selected{% endif %}>{{ c.name }} ({{ c.code }}, {{ c.credits }} cr){% if c.code == m.code and m.status == "uncertain" %} ← suggested{% endif %}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% else %}
+  <p>Nothing pasted. You can still continue: the plan will start from zero.</p>
+  {% endfor %}
+  <div class="actions">
+    <a class="btn ghost" href="/?curriculum={{ curriculum_id }}">Back</a>
+    <button class="btn" type="submit">Confirm and choose courses</button>
+  </div>
 </form>
 {% endblock %}
