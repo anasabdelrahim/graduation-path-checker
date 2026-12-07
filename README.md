@@ -12,10 +12,12 @@ I lived this. After a study break, two courses I need, Sensor Technology and Emb
 
 ## What the app does
 
-1. **Your curriculum, course by course.** Pick your curriculum (cohort) and see every course grouped by module (modules open one at a time, with a done counter), with its credits, a dot for each of the next six semesters in which it runs, and a link to its page in the study guide. Tick the courses you have finished.
+1. **Your curriculum, course by course.** Pick your curriculum (cohort) and see every course grouped by module (modules open one at a time, with a done counter), with its credits, a dot for each of the next six semesters in which it runs, and a link to its page in the study guide. A short 3-step guide sits on top, and a **search box** finds a course by name or code so you can tick it with one tap. Tick the courses you have finished.
 2. **Or paste your transcript.** As a shortcut, paste your completed courses in any format or language. The AI ticks the matching courses; uncertain matches are not counted until you confirm them.
 3. **Choose.** For every module you see what it still needs and when each open course runs. Courses in "take all" modules are ticked for you; everything else is **your choice**.
-4. **Plan.** An animated **road to graduation** (one circle per semester, filled up to your credit limit, red where a rarely-run course sits), a semester-by-semester plan within your credit limit, the earliest graduation period, whether your target is reachable, and what decides the date: workload, courses with a long wait, and semesters that were already full. A **what-if** row shows the graduation date at 20, 25, 30, 35 and 40 cr per semester. A short **summary in English or Finnish** is written by the AI from the computed facts. It ends with questions to take to your tutor.
+4. **Plan.** An animated **road to graduation** (one circle per semester, filled up to your credit limit, red where a rarely-run course sits), a semester-by-semester plan within your credit limit, the earliest graduation period, whether your target is reachable, and what decides the date: workload, courses with a long wait, and semesters that were already full. A **what-if** row shows the graduation date at 20, 25, 30, 35 and 40 cr per semester. The page opens with **"Ask about your plan"**: four fixed questions (When can I graduate? What decides my date? Can I finish earlier? What should I ask my tutor?) that plain code answers from the computed numbers. In Finnish the AI translates the answers, and code checks that every translation keeps exactly the same numbers and course names; otherwise the English answer is shown. The details (workload, long waits, full semesters, prerequisites) are folded below.
+
+Every page works on a phone: the steps shrink to numbers and a bar at the bottom keeps the running total and the next button in reach.
 
 **The app informs, the student decides.** It never chooses electives for you.
 
@@ -24,12 +26,15 @@ I lived this. After a study break, two courses I need, Sensor Technology and Emb
 ![Choose](docs/screenshots/3-choose.png)
 ![Plan](docs/screenshots/4-plan.png)
 
+<img src="docs/screenshots/5-phone.png" alt="On a phone" width="300">
+
 ## AI vs plain code
 
 | Task | Done by |
 |---|---|
 | Match pasted course names (English, Finnish, any format) to course codes | **AI** (Claude, small model), with an offline fallback (fuzzy matching with rapidfuzz) |
-| Turn the finished plan's facts into a 3-sentence summary in English or Finnish | **AI**, with a fixed template as fallback. It gets only facts already computed by code and is told not to calculate |
+| Turn the finished plan's facts into a 3-sentence summary in English or Finnish | **AI**, with a fixed template as fallback. It gets only facts already computed by code and is told not to calculate; code rejects a summary that changes a course name |
+| Answer the four fixed questions about the plan | **Plain Python** writes each answer. The **AI** only translates (into Finnish); code rejects any translation whose numbers or course names differ from the English answer. No free-text questions, so nothing the student types reaches the model here |
 | Everything with numbers: credits per group, what is still needed, offering calendar, bottlenecks, the plan, graduation period, target check | **Plain Python**, covered by tests |
 
 - Before anything is sent to the model, numbers, dates and grades are removed from each line. The model sees only course names and this curriculum's course list. A line that already contains a course code is matched without the model.

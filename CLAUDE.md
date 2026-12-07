@@ -1,6 +1,6 @@
 # Graduation Path Checker
 
-Small Flask app for the Metropolia "Student Coders for AI projects" application (deadline 7.12.2026).
+Small Flask app for the Metropolia "Student Coders for AI projects" application (submitted 7.12.2026).
 It helps a student who has fallen behind see when the courses they still need are offered, and when they can graduate.
 
 ## Working with Anas
@@ -15,6 +15,7 @@ The app never chooses courses for the student. It shows the facts (what each gro
 
 ## AI vs code
 - The language model only matches pasted course names (any language/format) to course codes. Uncertain match: ask the student to confirm. The model never does arithmetic and never sees more than the course names. No transcript is stored.
+- On the plan page the model may also write a short summary and translate the code-written answers to the fixed questions. It gets only facts that code computed; a translation whose numbers differ from the English answer is rejected.
 - Plain Python does all the numbers.
 - Every number shown carries its source: study guide data, the student's confirmation, or an assumption (e.g. max credits per semester).
 

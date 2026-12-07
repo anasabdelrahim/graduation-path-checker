@@ -71,7 +71,7 @@ def test_plan_page_with_a_missed_target(client):
     assert "not reachable" in page
     assert "its next offering is 1/2028 (autumn 2028)" in page
     assert "What if you studied more" in page
-    assert "offline (template)" in page  # no API key in tests
+    assert "fixed template (AI not used)" in page  # no API key in tests
 
 
 def test_password_is_asked_when_set(client, monkeypatch):
@@ -148,3 +148,88 @@ def test_work_placement_2_is_open_every_semester(client):
     row = row[:row.index("</label>")]
     assert "Next: 3/2027 + 4/2027 (spring 2027)" in row
     assert row.count("dot on") == 6
+
+
+def test_plan_page_answers_fixed_questions(client):
+    page = client.post("/plan", data=dict(SETTINGS, chosen=["TX00FL93"])).get_data(as_text=True)
+
+    assert "Ask about your plan" in page
+    assert "When can I graduate?" in page and "What should I ask my tutor?" in page
+    assert "written by plain code" in page
+    assert "Translation is not available" not in page  # English was asked for
+
+
+def test_missing_translation_is_said_plainly(client):
+    form = dict(SETTINGS, chosen=["TX00FL93"], lang="fi")
+    page = client.post("/plan", data=form).get_data(as_text=True)
+
+    assert "Translation is not available right now" in page
+
+
+def test_start_page_explains_the_steps_and_has_search(client):
+    page = client.get("/?curriculum=TXD24S1&start=3/2027").get_data(as_text=True)
+
+    assert "Tick what you finished" in page
+    assert 'id="find"' in page
+
+
+def test_a_huge_paste_is_cut(client):
+    form = dict(SETTINGS, pasted="Sensor Technologies\n" * 1000)
+    page = client.post("/match", data=form).get_data(as_text=True)
+
+    assert "Only the first 150 lines were matched" in page
+
+
+def test_plan_gives_the_course_names_to_the_translator(client, monkeypatch):
+    seen = {}
+
+    def spy(answers, language, keep_names=()):
+        seen["names"] = list(keep_names)
+        return answers, "English"
+
+    monkeypatch.setattr(gpc_app, "translate", spy)
+    client.post("/plan", data=dict(SETTINGS, chosen=["TX00FL93"], lang="fi"))
+
+    assert "Sensor Technologies" in seen["names"]
+
+
+def test_start_page_offers_a_heavy_40_credit_limit(client):
+    page = client.get("/?curriculum=TXD25S1&start=3/2027").get_data(as_text=True)
+
+    assert "40 · heavy" in page
+    assert 'value="30" checked' in page  # full-time stays the default
+
+
+def test_plan_works_with_a_40_credit_limit(client):
+    response = client.post("/plan", data=dict(SETTINGS, limit="40", chosen=["TX00FL93"]))
+
+    assert response.status_code == 200
+    assert "limit of 40 cr per semester" in response.get_data(as_text=True)
+
+
+@pytest.mark.parametrize("limit", ["0", "-5", "999", "abc", ""])
+def test_nonsense_credit_limit_is_a_clean_400(client, limit):
+    response = client.post("/plan", data=dict(SETTINGS, limit=limit, chosen=["TX00FL93"]))
+
+    assert response.status_code == 400
+
+
+def test_finnish_plan_page_shows_finnish_questions(client):
+    form = dict(SETTINGS, chosen=["TX00FL93"], lang="fi", target="4/2027")
+    page = client.post("/plan", data=form).get_data(as_text=True)
+
+    assert "Milloin voin valmistua?" in page
+    assert "What decides my date?" not in page  # also not in the target warning
+
+
+def test_plan_gives_the_course_names_to_the_summary(client, monkeypatch):
+    seen = {}
+
+    def spy(facts, language="en", keep_names=()):
+        seen["names"] = list(keep_names)
+        return "text", "offline (template)"
+
+    monkeypatch.setattr(gpc_app, "summarize", spy)
+    client.post("/plan", data=dict(SETTINGS, chosen=["TX00FL93"]))
+
+    assert seen["names"] == ["Sensor Technologies"]

@@ -1,4 +1,8 @@
-from gpc.summary import AI_MODE, OFFLINE_MODE, summarize
+from types import SimpleNamespace
+
+import anthropic
+
+from gpc.summary import AI_MODE, OFFLINE_MODE, _ask_claude, summarize
 
 FACTS = {"graduation": "spring 2030", "target": "spring 2028", "reachable": "",
          "missing": "", "bottlenecks": "Sensor Technologies (autumn 2028)"}
@@ -33,3 +37,40 @@ def test_model_failure_falls_back_to_the_template():
     _, mode = summarize(FACTS, ask_model=broken)
 
     assert mode == OFFLINE_MODE
+
+
+def test_reply_with_only_thinking_gives_empty_text(monkeypatch):
+    sent = {}
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            self.messages = self
+
+        def create(self, **kwargs):
+            sent.update(kwargs)
+            return SimpleNamespace(content=[SimpleNamespace(type="thinking")])
+
+    monkeypatch.setattr(anthropic, "Anthropic", FakeClient)
+
+    assert _ask_claude(FACTS, "Finnish") == ""
+    assert sent["max_tokens"] == 2000  # room for thinking and for the text
+
+
+def test_summary_that_translates_a_course_name_is_not_used():
+    def fake(facts, language):
+        return "Seuraa kurssia Anturiteknologiat."
+
+    text, mode = summarize(FACTS, "fi", ask_model=fake, keep_names=["Sensor Technologies"])
+
+    assert mode == OFFLINE_MODE
+    assert "Sensor Technologies" in text
+
+
+def test_summary_that_keeps_the_course_names_is_used():
+    def fake(facts, language):
+        return "Seuraa kurssia Sensor Technologies."
+
+    # "Thesis" is not in the English template, so the summary need not mention it.
+    _, mode = summarize(FACTS, "fi", ask_model=fake, keep_names=["Sensor Technologies", "Thesis"])
+
+    assert mode == AI_MODE

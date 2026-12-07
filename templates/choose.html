@@ -47,6 +47,7 @@
     </ul>
     <p style="margin:0; font-size:13px; color:#C9CCD4">Planning from {{ start }}. Red notes mark courses whose next run is a year or more away: choose them early. The next page checks every module rule.</p>
   </aside>
+  <div class="mbar"><span><b><span id="mPlanned">{{ done_credits }}</span> / {{ done_credits + remaining }} cr</b></span><button class="btn" type="submit">Build my plan</button></div>
 </form>
 <script>
   // Running total for the sidebar (display only; the server checks the rules).
@@ -56,6 +57,7 @@
     inputs.forEach(i => { sum += i.type === 'checkbox' ? (i.checked ? Number(i.dataset.cr) : 0) : Number(i.value || 0); });
     document.getElementById('chosen').textContent = sum;
     document.getElementById('planned').textContent = {{ done_credits }} + sum;
+    document.getElementById('mPlanned').textContent = {{ done_credits }} + sum;
     document.getElementById('plannedBar').style.width = Math.min(100, ({{ done_credits }} + sum) / {{ done_credits + remaining or 1 }} * 100) + '%';
   };
   inputs.forEach(i => i.addEventListener('input', update));

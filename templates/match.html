@@ -10,6 +10,7 @@
 {% block content %}
 <h1>Check what we found</h1>
 <p class="lead">Green lines are counted. Yellow ones need your OK. Nothing is counted until you say so.</p>
+{% if cut %}<p class="hint" style="color:var(--warn); margin-top:-16px">Only the first {{ cut }} lines were matched. Paste the rest in a second round.</p>{% endif %}
 <form method="post" action="/choose" class="card stack">
   {% include "_hidden.html" %}
   <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px">

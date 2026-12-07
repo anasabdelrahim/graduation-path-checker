@@ -1,7 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Your curriculum, course by course</h1>
-<p class="lead">Pick your curriculum to see every course, its credits and when it runs. Tick what you have finished, or paste your transcript and let the AI tick them for you.</p>
+<p class="lead">See when you can graduate, and what decides the date. It takes about two minutes.</p>
+<ol class="how" aria-label="How it works">
+  <li><span class="n">1</span><div><b>Pick your curriculum</b><br><span class="hint">and the period you plan from</span></div></li>
+  <li><span class="n">2</span><div><b>Tick what you finished</b><br><span class="hint">search a course, or paste your transcript</span></div></li>
+  <li><span class="n">3</span><div><b>Choose and see your date</b><br><span class="hint">you choose the courses; the app plans the semesters</span></div></li>
+</ol>
 
 <form method="get" action="/" class="card" style="display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; margin-bottom:20px">
   <div style="flex:1 1 300px">
@@ -28,6 +33,12 @@
     <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px">
       <h2 id="courses">Courses in {{ curriculum_id }} <span class="hint">· open a module and tick what you have finished</span></h2>
       <button type="button" class="btn ghost" style="min-height:40px; padding:0 14px" onclick="toggleAll(this)">Open all</button>
+    </div>
+    <div class="find">
+      <label class="sr" for="find">Find a course</label>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="find" type="search" placeholder="Find a course by name or code, then tap it to tick" autocomplete="off">
+      <span id="findCount" class="hint" aria-live="polite"></span>
     </div>
     <p class="slots-legend" style="margin:0; flex-wrap:wrap"><i aria-hidden="true"></i> published run <i class="exp" aria-hidden="true" style="margin-left:10px"></i> expected (runs every year, not published yet) <span style="margin-left:10px">· info only: tick the box on the left</span></p>
     {% for row in rows %}
@@ -64,7 +75,7 @@
       <div class="bar" style="background:#3A3F4B"><span id="doneBar" style="width:0; background:#FF8A4C"></span></div>
       <fieldset class="pills" style="color:var(--ink)">
         <legend class="f" style="color:#fff; padding:0">Credits per semester you can take</legend>
-        {% for value, text in [(15, "15"), (20, "20"), (25, "25"), (30, "30 · full-time"), (35, "35")] %}
+        {% for value, text in [(15, "15"), (20, "20"), (25, "25"), (30, "30 · full-time"), (35, "35"), (40, "40 · heavy")] %}
         <input type="radio" id="limit{{ value }}" name="limit" value="{{ value }}" {% if value == 30 %}checked{% endif %}><label for="limit{{ value }}">{{ text }}</label>
         {% endfor %}
       </fieldset>
@@ -76,7 +87,7 @@
         </select>
       </div>
       <div>
-        <label class="f" for="lang" style="color:#fff">Summary language</label>
+        <label class="f" for="lang" style="color:#fff">Answers in</label>
         <select id="lang" name="lang"><option value="en">English</option><option value="fi">Suomi</option></select>
       </div>
       <button class="btn" type="submit">Continue with my ticks</button>
@@ -89,6 +100,7 @@
       <div class="hint">Grades and dates are removed before matching. Don't paste your name or student number.</div>
     </div>
   </aside>
+  <div class="mbar"><span><b><span id="mCr">0</span> cr</b> ticked</span><button class="btn" type="submit">Continue</button></div>
 </form>
 <script>
   // Live total of ticked credits (display only; the server does all real counting).
@@ -97,6 +109,7 @@
     let sum = 0;
     boxes.forEach(b => { if (b.checked) sum += Number(b.dataset.cr); });
     document.getElementById('doneCr').textContent = sum;
+    document.getElementById('mCr').textContent = sum;
     document.getElementById('doneBar').style.width = Math.min(100, sum / {{ total }} * 100) + '%';
   };
   boxes.forEach(b => b.addEventListener('change', update));
@@ -105,6 +118,27 @@
     el.textContent = document.querySelectorAll('input[name=done][data-group="' + el.dataset.count + '"]:checked').length;
   });
   boxes.forEach(b => b.addEventListener('change', counts));
+  // Find a course: show only the rows that match and open their modules.
+  const find = document.getElementById('find');
+  const groups = document.querySelectorAll('details.group');
+  find.addEventListener('input', () => {
+    const words = find.value.trim().toLowerCase();
+    let shown = 0;
+    groups.forEach(group => {
+      let hits = 0;
+      group.querySelectorAll('label.crow').forEach(row => {
+        const hit = !words || row.textContent.toLowerCase().includes(words);
+        row.hidden = !hit;
+        if (hit) hits += 1;
+      });
+      group.hidden = words && hits === 0;
+      group.open = Boolean(words) && hits > 0;
+      shown += hits;
+    });
+    // Headers without course rows (e.g. Free-choice studies) can never match.
+    document.querySelectorAll('div.group').forEach(header => header.hidden = Boolean(words));
+    document.getElementById('findCount').textContent = words ? shown + ' found' : '';
+  });
   function toggleAll(button) {
     const open = button.textContent === 'Open all';
     document.querySelectorAll('details.group').forEach(d => d.open = open);

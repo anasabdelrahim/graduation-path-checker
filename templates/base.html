@@ -12,6 +12,7 @@
             --warn:#6B4500; --warn-bg:#FFF6DB; --warn-line:#F0D58A; --bad:#8F2D00; --bad-bg:#FDECE4; --bad-line:#F5C4AE;
             --info:#1A4FA3; --info-bg:#E8F0FE; }
     * { box-sizing: border-box; }
+    [hidden] { display:none !important; }
     body { margin:0; font:16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--ground); }
     a { color:var(--accent-dark); }
     :focus-visible { outline:3px solid #FFC7A8; outline-offset:2px; }
@@ -81,6 +82,13 @@
     .chev { transition:transform .2s; flex:none; } details[open] .chev { transform:rotate(90deg); }
     .group.d1 { margin-left:20px; } .group.d2 { margin-left:40px; }
     footer { max-width:1120px; margin:0 auto; padding:0 24px 32px; color:var(--muted); font-size:13px; }
+    .how { list-style:none; margin:0 0 24px; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; }
+    .how li { display:flex; gap:12px; align-items:flex-start; background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+    .how .n { width:28px; height:28px; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; flex:none; }
+    .find { display:flex; align-items:center; gap:10px; background:#fff; border:1px solid #C9C6BE; border-radius:12px; padding:0 14px; color:var(--muted); }
+    .find input { flex:1; min-width:0; border:0; outline:0; font:inherit; font-size:16px; padding:12px 0; background:transparent; color:var(--ink); }
+    .find:focus-within { outline:3px solid #FFC7A8; outline-offset:2px; }
+    .mbar { display:none; }
     .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
     @media (max-width:640px) {
       h1 { font-size:26px; } .lead { font-size:15px; } .two { grid-template-columns:1fr; }
@@ -90,7 +98,13 @@
       .crow .slots { grid-column:2 / 4; }
       .crow.head > span:last-child { grid-column:2 / 4; }
       .group.d1, .group.d2 { margin-left:0; border-left:4px solid var(--line); }
-      .radar-list { max-height:300px; overflow:auto; }
+      .mbar { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:20; justify-content:space-between; align-items:center; gap:12px;
+              padding:10px 14px calc(10px + env(safe-area-inset-bottom)); background:var(--ink); color:#fff; box-shadow:0 -4px 16px rgba(0,0,0,.15); }
+      .mbar .btn { min-height:44px; }
+      main { padding-bottom:96px; }
+      .how { gap:6px; margin-bottom:18px; } .how li { padding:8px 12px; align-items:center; border-radius:10px; } .how .hint, .how br { display:none; }
+      .how .n { width:24px; height:24px; font-size:13px; }
+      .steps li:not(.now) .sl { display:none; } .steps li:not(.now) { padding:4px 6px; }
     }
     {% block style %}{% endblock %}
   </style>
@@ -104,7 +118,7 @@
     </a>
     <ol class="steps" aria-label="Steps">
       {% for n, name in [(1, "Your courses"), (2, "Check"), (3, "Choose"), (4, "Your plan")] %}
-      <li class="{{ 'now' if n == step else 'done' if n < step else '' }}" {% if n == step %}aria-current="step"{% endif %}><span class="n">{{ "✓" if n < step else n }}</span>{{ name }}</li>
+      <li class="{{ 'now' if n == step else 'done' if n < step else '' }}" {% if n == step %}aria-current="step"{% endif %}><span class="n">{{ "✓" if n < step else n }}</span><span class="sl">{{ name }}</span></li>
       {% endfor %}
     </ol>
   </div>

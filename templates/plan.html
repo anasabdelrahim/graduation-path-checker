@@ -25,6 +25,18 @@
 @keyframes pop { from { opacity:0; transform:translateY(8px) scale(.9); } to { opacity:1; transform:none; } }
 @keyframes draw { to { transform:scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .stop, .link::after { animation:none; opacity:1; transform:none; } }
+.ask summary { list-style:none; }
+.ask summary::-webkit-details-marker { display:none; }
+.qs { display:flex; flex-wrap:wrap; gap:8px; }
+.q > summary { display:inline-flex; align-items:center; min-height:44px; padding:0 16px; border-radius:999px; border:1px solid #C9C6BE; background:#fff; cursor:pointer; font-weight:600; font-size:15px; }
+.q > summary:hover { background:var(--soft); }
+.q[open] > summary { background:var(--ink); color:#fff; border-color:var(--ink); }
+.q .a { margin-top:10px; padding:14px 16px; border-radius:12px; background:var(--soft); border:1px solid var(--line); font-size:16px; }
+@media (max-width:640px) {
+  #result { font-size:30px !important; }
+  .tl-in { grid-auto-flow:row; grid-auto-columns:auto; }
+  .q, .q > summary { width:100%; }
+}
 @media print { .top, footer, .noprint { display:none; } body { background:#fff; } }
 {% endblock %}
 {% block content %}
@@ -46,12 +58,28 @@
       {% if reachable %}
       <div style="padding:14px 16px; border-radius:12px; background:var(--ok-bg); border:1px solid var(--ok-line); color:var(--ok)"><b>Your target, {{ target }}, is reachable.</b></div>
       {% elif reachable is not none %}
-      <div style="padding:14px 16px; border-radius:12px; background:var(--bad-bg); border:1px solid var(--bad-line); color:var(--bad)"><b>Your target, {{ target }}, is not reachable with this plan.</b> The reasons are below.</div>
+      <div style="padding:14px 16px; border-radius:12px; background:var(--bad-bg); border:1px solid var(--bad-line); color:var(--bad)"><b>Your target, {{ target }}, is not reachable with this plan.</b> Tap “{{ answers[1][1] }}” below.</div>
       {% endif %}
     {% endif %}
   </div>
 </section>
-
+<section class="card stack ask" style="margin-top:20px" aria-labelledby="askh">
+  <div>
+    <h2 id="askh">Ask about your plan</h2>
+    {% if summary %}<p style="margin:6px 0 0; font-size:17px" dir="auto">{{ summary }}</p>
+    <div class="src" style="margin-top:4px">{% if summary_mode.startswith("AI") %}Summary written by AI (Claude) from the numbers below.{% else %}Summary written by a fixed template (AI not used).{% endif %}</div>{% endif %}
+  </div>
+  <div class="qs">
+    {% for key, question, answer in answers %}
+    <details class="q" {% if loop.first %}open{% endif %} name="ask">
+      <summary>{{ question }}</summary>
+      <div class="a" dir="auto">{{ answer }}</div>
+    </details>
+    {% endfor %}
+  </div>
+  {% if lang != "en" and answers_mode == "English" %}<div class="hint" style="color:var(--warn)">Translation is not available right now, so the answers are in English.</div>{% endif %}
+  <div class="src">Every answer is written by plain code from the numbers on this page{% if answers_mode == "AI translation" %}, then translated by AI (Claude); a translation is only shown if it keeps exactly the same numbers{% endif %}. You make the choices.</div>
+</section>
 {% if timeline %}
 <section class="card" style="margin-top:20px" aria-labelledby="road">
   <h2 id="road">Your road to graduation</h2>
@@ -73,15 +101,32 @@
   </div></div>
 </section>
 {% endif %}
-
-{% if summary %}
-<section class="card" style="margin-top:20px; display:flex; gap:14px; align-items:flex-start" aria-label="Summary">
-  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--info)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none; margin-top:3px"><path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6.1z"/></svg>
-  <div><p style="margin:0; font-size:17px">{{ summary }}</p>
-    <div class="src" style="margin-top:6px">Summary written by {{ summary_mode }} from the numbers on this page. Every number was computed by plain code, not by the AI.</div></div>
+<section class="card stack" style="margin-top:24px" aria-labelledby="tl">
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:center">
+    <h2 id="tl">Semester by semester</h2>
+    <div class="hint" style="display:flex; flex-wrap:wrap; gap:12px">
+      <span><span class="chip bad">red</span> long wait</span><span><span class="chip info">blue</span> 15 cr+ (placement, thesis…)</span><span><span class="chip ok">green</span> free choice</span>
+    </div>
+  </div>
+  <div class="tl"><div class="tl-in">
+    {% for s in timeline %}
+    <div class="sem">
+      <b>{{ s.label|capitalize }}</b>
+      <div class="bar"><span style="width:{{ s.pct }}%; background:var(--ink)"></span></div>
+      <div class="src">{{ s.total }} / {{ limit }} cr</div>
+      {% for name, cr, kind in s["items"] %}<div class="it {{ kind }}">{{ name }} <span class="src">{{ cr }} cr</span></div>{% endfor %}
+    </div>
+    {% else %}
+    <p>No courses chosen.</p>
+    {% endfor %}
+  </div></div>
+</section>
+{% if unscheduled %}
+<section class="card" style="margin-top:24px">
+  <h2>Courses that could not be planned</h2>
+  <ul style="margin:8px 0 0; padding-left:18px">{% for code, text in unscheduled %}<li><b>{{ courses[code].name }}</b> <span class="src">{{ code }}</span>: {{ text }}.</li>{% endfor %}</ul>
 </section>
 {% endif %}
-
 <section class="card" style="margin-top:20px" aria-labelledby="whatif">
   <h2 id="whatif">What if you studied more, or less?</h2>
   <p class="hint" style="margin:2px 0 12px">The same courses, planned with a different credit limit per semester.</p>
@@ -95,9 +140,11 @@
     {% endfor %}
   </div>
 </section>
-
+<details class="card" style="margin-top:24px">
+  <summary style="cursor:pointer; font-weight:600; font-size:17px">More detail: what decides the date</summary>
+  <div class="stack" style="margin-top:16px">
 {% if floor_end or bottlenecks or moved %}
-<h2 style="margin:28px 0 12px">What decides the date</h2>
+
 <div class="why">
   {% if floor_end %}
   <div class="card"><div class="k">1 · Workload</div>
@@ -119,7 +166,6 @@
   {% endif %}
 </div>
 {% endif %}
-
 {% if prereq_notes %}
 <section class="card" style="margin-top:16px; border-color:#C5D2EC; background:#F4F7FD" aria-labelledby="pre">
   <h2 id="pre" style="color:var(--info)">Prerequisites to check</h2>
@@ -127,7 +173,6 @@
   <ul style="margin:0; padding-left:18px">{% for name, req, text in prereq_notes %}<li><b>{{ name }}</b> asks for <b>{{ req }}</b> first <span class="src">(study guide: “{{ text }}”)</span></li>{% endfor %}</ul>
 </section>
 {% endif %}
-
 {% if reasons %}
 <details class="card" style="margin-top:16px">
   <summary style="cursor:pointer; font-weight:600">Why the plan ends after your target, course by course ({{ reasons|length }})</summary>
@@ -136,51 +181,24 @@
   </ul>
 </details>
 {% endif %}
-
-<section class="card stack" style="margin-top:24px" aria-labelledby="tl">
-  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:center">
-    <h2 id="tl">Semester by semester</h2>
-    <div class="hint" style="display:flex; flex-wrap:wrap; gap:12px">
-      <span><span class="chip bad">red</span> long wait</span><span><span class="chip info">blue</span> 15 cr+ (placement, thesis…)</span><span><span class="chip ok">green</span> free choice</span>
-    </div>
-  </div>
-  <div class="tl"><div class="tl-in">
-    {% for s in timeline %}
-    <div class="sem">
-      <b>{{ s.label|capitalize }}</b>
-      <div class="bar"><span style="width:{{ s.pct }}%; background:var(--ink)"></span></div>
-      <div class="src">{{ s.total }} / {{ limit }} cr</div>
-      {% for name, cr, kind in s["items"] %}<div class="it {{ kind }}">{{ name }} <span class="src">{{ cr }} cr</span></div>{% endfor %}
-    </div>
-    {% else %}
-    <p>No courses chosen.</p>
-    {% endfor %}
-  </div></div>
-</section>
-
-{% if unscheduled %}
-<section class="card" style="margin-top:24px">
-  <h2>Courses that could not be planned</h2>
-  <ul style="margin:8px 0 0; padding-left:18px">{% for code, text in unscheduled %}<li><b>{{ courses[code].name }}</b> <span class="src">{{ code }}</span>: {{ text }}.</li>{% endfor %}</ul>
-</section>
-{% endif %}
-
-{% if no_offering or bottlenecks %}
-<section class="card stack" style="margin-top:24px; background:var(--ink); color:#fff; border-color:var(--ink)">
-  <h2>Questions to take to your tutor</h2>
-  <ul style="margin:0; padding-left:18px; color:#E6E8EE">
-    {% for name in no_offering %}<li>Is {{ name }} offered again? It has no later offering in the published data.</li>{% endfor %}
-    {% for name, when in bottlenecks %}<li>Can {{ name }} be taken earlier or replaced? Its next run is {{ when }}.</li>{% endfor %}
-  </ul>
-</section>
-{% endif %}
-
 {% if problems %}
 <details class="card" style="margin-top:16px">
   <summary style="cursor:pointer; font-weight:600">Notes on your choices ({{ problems|length }})</summary>
   <ul style="margin:12px 0 0; padding-left:18px">{% for p in problems %}<li>{{ p.message }}</li>{% endfor %}</ul>
 </details>
 {% endif %}
+  </div>
+</details>
+
+
+
+
+
+
+
+
+
+
 
 <div class="actions noprint" style="margin-top:24px">
   <a class="btn ghost" href="/?curriculum={{ curriculum_id }}">Start again</a>

@@ -13,18 +13,24 @@ OFFLINE_MODE = "offline (template)"
 LANGUAGES = {"en": "English", "fi": "Finnish"}
 
 
-def summarize(facts, language="en", ask_model=None):
-    """Return (summary text, mode). facts is a dict of already computed strings."""
+def summarize(facts, language="en", ask_model=None, keep_names=()):
+    """Return (summary text, mode). facts is a dict of already computed strings.
+
+    The AI text must keep, unchanged, every course name (from keep_names) that the
+    English template mentions. If it does not, the template is used.
+    """
+    template = _template(facts)
     if ask_model is None and os.environ.get("ANTHROPIC_API_KEY"):
         ask_model = _ask_claude
     if ask_model:
         try:
             text = ask_model(facts, LANGUAGES.get(language, "English")).strip()
-            if text:
+            if text and all(name in text for name in keep_names if name in template):
                 return text, AI_MODE
+            logging.warning("AI summary was empty or changed a course name, using the template")
         except Exception as error:  # the page must keep working
             logging.warning("AI summary failed, using the template: %s", error)
-    return _template(facts), OFFLINE_MODE
+    return template, OFFLINE_MODE
 
 
 def _template(facts):
@@ -54,7 +60,7 @@ def _ask_claude(facts, language):
     client = anthropic.Anthropic(timeout=20.0, max_retries=1)
     response = client.messages.create(
         model=os.environ.get("ANTHROPIC_MODEL") or "claude-haiku-5-5",
-        max_tokens=400,
+        max_tokens=2000,  # the model may think first, which also uses these
         messages=[{"role": "user", "content": prompt}],
     )
-    return next(block.text for block in response.content if block.type == "text")
+    return next((block.text for block in response.content if block.type == "text"), "")

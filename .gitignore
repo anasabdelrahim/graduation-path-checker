@@ -3,3 +3,17 @@ __pycache__/
 .pytest_cache/
 .env
 .claude/
+
+# Empty placeholder files made by the Claude Code sandbox, and editor folders
+/.bash_profile
+/.bashrc
+/.gitconfig
+/.gitmodules
+/.idea
+/.mcp.json
+/mcp.json
+/.profile
+/.ripgreprc
+/.vscode
+/.zprofile
+/.zshrc

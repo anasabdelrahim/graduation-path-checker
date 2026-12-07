@@ -37,6 +37,7 @@ from gpc.matching import match_courses
 from gpc.periods import Period
 from gpc.planner import build_plan
 from gpc.status import effective_needed, group_status, remaining_credits
+from gpc.answers import build_answers, course_names, translate
 from gpc.summary import summarize
 
 BASE = Path(__file__).parent
@@ -56,6 +57,7 @@ def load_env_file(path):
 
 
 load_env_file(BASE / ".env")
+MAX_PASTE_LINES = 150  # lines of a pasted transcript that are matched
 app = Flask(__name__)
 
 
@@ -152,13 +154,18 @@ def match_page():
     curriculum_id, courses, _ = read_curriculum(request.form)
     read_settings(request.form)  # check them early
     ticked = sorted({code for code in request.form.getlist("done") if code in courses})
-    matches, mode = match_courses(request.form.get("pasted", ""), courses)
+    # A transcript has at most a few dozen courses; a cap keeps the page and the
+    # API call small even if someone pastes a whole book.
+    lines = [line for line in request.form.get("pasted", "").splitlines() if line.strip()]
+    cut = len(lines) > MAX_PASTE_LINES
+    matches, mode = match_courses("\n".join(lines[:MAX_PASTE_LINES]), courses)
     course_options = sorted(courses.values(), key=lambda c: c.name)
     return render_template(
         "match.html",
         step=2,
         matches=matches,
         mode=mode,
+        cut=MAX_PASTE_LINES if cut else 0,
         ticked=[courses[code] for code in ticked],
         courses=course_options,
         hidden=settings_fields(request.form),
@@ -262,6 +269,9 @@ def plan_page():
             "graduation": period_text(other_plan.graduation) if other_plan.graduation else "–",
             "unscheduled": len(other_plan.unscheduled),
             "current": other == limit,
+            "earlier": bool(plan.graduation and other_plan.graduation and not other_plan.unscheduled
+                            and len(other_plan.unscheduled) <= len(plan.unscheduled)
+                            and other_plan.graduation.sort_key() < plan.graduation.sort_key()),
         })
 
     lang = request.form.get("lang", "en")
@@ -274,7 +284,27 @@ def plan_page():
         "moved because semesters were full": ", ".join(moved),
         "credit limit": f"{limit} cr per semester",
     }
-    summary, summary_mode = summarize(facts, lang)
+    summary, summary_mode = summarize(facts, lang,
+                                      keep_names=[name for name, _ in bottlenecks])
+
+    # Fixed questions, answered by plain code from the numbers above.
+    answer_facts = {
+        "graduation": period_text(plan.graduation) if plan.graduation else "",
+        "missing": missing,
+        "target": period_text(target) if target else "",
+        "reachable": reachable,
+        "limit": limit,
+        "planned_credits": planned_credits,
+        "floor_semesters": floor_semesters,
+        "floor_end": period_text(floor_end) if floor_end else "",
+        "bottlenecks": bottlenecks,
+        "moved": moved,
+        "faster": [(w["limit"], w["graduation"]) for w in what_if if w["earlier"]],
+        "prereq_notes": [(name, req) for name, req, _ in prereq_notes],
+        "unscheduled": [courses[u.code].name for u in plan.unscheduled],
+    }
+    answers, answers_mode = translate(build_answers(answer_facts), lang,
+                                      keep_names=course_names(answer_facts))
 
     timeline = []
     for s in plan.semesters:
@@ -317,6 +347,9 @@ def plan_page():
         prereq_notes=prereq_notes,
         summary=summary,
         summary_mode=summary_mode,
+        answers=answers,
+        answers_mode=answers_mode,
+        lang=lang,
         floor_semesters=floor_semesters,
         floor_end=period_text(floor_end) if floor_end else None,
         unscheduled=[(item.code, unscheduled_text(item, courses, limit))
