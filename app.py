@@ -112,6 +112,22 @@ def period_text(period):
     return f"{period.number}/{period.year} ({period.semester_label()})"
 
 
+# --- small text helpers for the templates ---
+
+@app.template_filter("credits")
+def credits_text(group):
+    """How many credits a module asks for, in plain words: "10 cr", "5–20 cr",
+    "up to 15 cr", "at least 10 cr" or "optional" (no minimum and no maximum)."""
+    low, high = group.min_credits, group.max_credits
+    if high == low:
+        return f"{low} cr"
+    if high is None:
+        return f"at least {low} cr" if low else "optional"
+    if low == 0:
+        return f"up to {high} cr"
+    return f"{low}–{high} cr"
+
+
 # --- pages ---
 
 @app.get("/health")

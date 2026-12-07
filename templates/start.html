@@ -51,7 +51,7 @@
         </span>
         <span style="display:flex; align-items:center; gap:10px">
           <span class="src"><b data-count="{{ row.group.group_id }}">0</b> / {{ row.open_courses|length }} done</span>
-          <span class="chip plain">{% if row.group.max_credits == row.group.min_credits %}{{ row.group.min_credits }} cr{% else %}{{ row.group.min_credits }}–{{ row.group.max_credits if row.group.max_credits is not none else "…" }} cr{% endif %}{% if row.group.min_credits < row.open_courses|sum(attribute='course.credits') %} · choose{% endif %}</span>
+          <span class="chip plain">{{ row.group|credits }}{% if row.group.min_credits < row.open_courses|sum(attribute='course.credits') %} · choose{% endif %}</span>
         </span>
       </summary>
       <div class="ctable">
@@ -62,7 +62,7 @@
     {% else %}
     <div class="group d{{ row.depth }}"><div class="gh" style="border-bottom:0">
       <h3>{{ row.group.name }}</h3>
-      <span class="hint">{% if rows|selectattr("group.parent", "equalto", row.group.group_id)|list %}{{ row.group.min_credits }} cr from the modules below{% else %}{{ row.group.min_credits }}{% if row.group.max_credits != row.group.min_credits %}–{{ row.group.max_credits if row.group.max_credits is not none else "…" }}{% endif %} cr of any courses you choose{% endif %}</span>
+      <span class="hint">{% if rows|selectattr("group.parent", "equalto", row.group.group_id)|list %}{{ row.group.min_credits }} cr from the modules below{% else %}{{ row.group|credits }} of any courses you choose{% endif %}</span>
     </div></div>
     {% endif %}
     {% endfor %}

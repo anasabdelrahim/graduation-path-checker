@@ -273,3 +273,20 @@ def test_health_needs_no_password(client, monkeypatch):
 
     assert response.status_code == 200 and response.get_data(as_text=True) == "ok"
     assert client.get("/").status_code == 401  # the real pages stay protected
+
+
+def test_credit_labels_are_plain_words():
+    from types import SimpleNamespace as G
+    from app import credits_text
+
+    assert credits_text(G(min_credits=10, max_credits=10)) == "10 cr"
+    assert credits_text(G(min_credits=5, max_credits=20)) == "5–20 cr"
+    assert credits_text(G(min_credits=0, max_credits=15)) == "up to 15 cr"
+    assert credits_text(G(min_credits=10, max_credits=None)) == "at least 10 cr"
+    assert credits_text(G(min_credits=0, max_credits=None)) == "optional"
+
+
+def test_no_dots_in_credit_labels(client):
+    page = client.get("/?curriculum=TXD25S1&start=3/2027").get_data(as_text=True)
+
+    assert "–…" not in page

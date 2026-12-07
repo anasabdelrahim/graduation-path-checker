@@ -11,7 +11,7 @@
     <div class="group d{{ row.depth }}">
       <div class="gh">
         <div style="min-width:0">
-          <h3>{{ row.group.name }} <span class="hint">· {% if row.group.max_credits == row.group.min_credits %}{{ row.group.min_credits }} cr{% else %}{{ row.group.min_credits }}–{{ row.group.max_credits if row.group.max_credits is not none else "…" }} cr{% endif %}</span></h3>
+          <h3>{{ row.group.name }} <span class="hint">· {{ row.group|credits }}</span></h3>
           <div class="src">done {{ row.status.counted }} cr{% if row.status.not_counted %} · {{ row.status.not_counted }} cr over the max do not count{% endif %}</div>
         </div>
         {% if row.needed > 0 %}<span class="chip warn">still needs {{ row.needed }} cr</span>{% else %}<span class="chip ok">complete</span>{% endif %}
